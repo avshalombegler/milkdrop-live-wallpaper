@@ -37,11 +37,15 @@ class MilkdropWallpaperService : WallpaperService() {
                 WidgetUpdater.updateAll(this@MilkdropWallpaperService)
             }
             WallpaperCommands.register(commandListener)
-            watcher = PlaybackWatcher(this@MilkdropWallpaperService) { d ->
-                playing = d.playing
-                WallpaperStatus.source = "${d.source} [${d.method}]"
-                applyState()
-            }
+            watcher = PlaybackWatcher(
+                this@MilkdropWallpaperService,
+                onChange = { d ->
+                    playing = d.playing
+                    WallpaperStatus.source = "${d.source} [${d.method}]"
+                    applyState()
+                },
+                onNewTrack = { renderer.nextPreset() },
+            )
             setTouchEventsEnabled(false)
             WallpaperStatus.engineStarted()
             WallpaperStatus.lastError = null

@@ -2,10 +2,10 @@
 # Downloads a curated subset of MilkDrop presets plus the standard texture pack into
 # app/src/main/assets. Run by CI before the Gradle build (assets are not committed).
 #
-#   PER_CATEGORY  presets taken from each Cream of the Crop category (default 15)
+#   PER_CATEGORY  presets taken from each Cream of the Crop category (default 50)
 set -euo pipefail
 
-PER_CATEGORY="${PER_CATEGORY:-15}"
+PER_CATEGORY="${PER_CATEGORY:-50}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ASSETS="$ROOT/app/src/main/assets"
 WORK="$(mktemp -d)"

@@ -54,18 +54,46 @@ object PresetLibrary {
         sp(ctx).edit().remove(KEY_HIDDEN).apply()
     }
 
-    /** All installed preset files that are not hidden. */
-    fun playableFiles(ctx: Context): Array<String> {
+    /** Top-level category of a relative path ("Fractal/x.milk" -> "Fractal"). */
+    private fun topCategory(rel: String) = rel.substringBefore('/', "")
+
+    private fun installedRelative(ctx: Context): List<String> {
         val base = PresetInstaller.presetDir(ctx)
-        val hidden = hidden(ctx)
         return base.walkTopDown()
             .filter { it.isFile && it.name.endsWith(".milk", ignoreCase = true) }
-            .filter { it.relativeTo(base).path !in hidden }
-            .map(File::getAbsolutePath)
+            .map { it.relativeTo(base).path }
             .sorted()
             .toList()
-            .toTypedArray()
     }
+
+    /** Category name -> number of installed presets. */
+    fun categories(ctx: Context): Map<String, Int> =
+        installedRelative(ctx).groupingBy { topCategory(it) }.eachCount().toSortedMap()
+
+    data class Selection(val files: Array<String>, val favoritesFallback: Boolean)
+
+    /**
+     * Presets the wallpaper should play: not hidden, in an enabled category, and — in
+     * favorites-only mode — a favorite. If favorites-only would leave nothing to play,
+     * it falls back to all enabled presets so the wallpaper never goes empty.
+     */
+    fun selection(ctx: Context): Selection {
+        val base = PresetInstaller.presetDir(ctx)
+        val hidden = hidden(ctx)
+        val disabled = Prefs.disabledCategories(ctx)
+        var pool = installedRelative(ctx).filter { it !in hidden }
+        val byCategory = pool.filter { topCategory(it) !in disabled }
+        if (byCategory.isNotEmpty()) pool = byCategory
+        var fallback = false
+        if (Prefs.favoritesOnly(ctx)) {
+            val favs = favorites(ctx)
+            val onlyFavs = pool.filter { it in favs }
+            if (onlyFavs.isNotEmpty()) pool = onlyFavs else fallback = true
+        }
+        return Selection(pool.map { File(base, it).absolutePath }.toTypedArray(), fallback)
+    }
+
+    fun playableFiles(ctx: Context): Array<String> = selection(ctx).files
 
     fun totalInstalled(ctx: Context): Int =
         PresetInstaller.presetDir(ctx).walkTopDown().count { it.isFile && it.name.endsWith(".milk") }

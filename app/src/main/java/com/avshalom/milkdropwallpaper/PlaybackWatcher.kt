@@ -17,6 +17,8 @@ import android.os.Looper
 class PlaybackWatcher(
     private val ctx: Context,
     private val onChange: (PlaybackMonitor.Decision) -> Unit,
+    /** Called when an allowed, playing app starts a different track. */
+    private val onNewTrack: () -> Unit = {},
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val monitor = PlaybackMonitor(ctx)
@@ -30,6 +32,29 @@ class PlaybackWatcher(
     private val controllerCallback = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) = evaluate()
         override fun onSessionDestroyed() = evaluate()
+        override fun onMetadataChanged(metadata: android.media.MediaMetadata?) = checkTrack()
+    }
+
+    private var lastTrackKey: String? = null
+
+    /** Identifies the track of the first allowed playing controller (package + title + artist). */
+    private fun currentTrackKey(): String? {
+        val blocked = Prefs.blocked(ctx)
+        val c = controllers.firstOrNull {
+            it.packageName !in blocked && it.playbackState?.state == PlaybackState.STATE_PLAYING
+        } ?: return null
+        val m = c.metadata ?: return null
+        val title = m.getString(android.media.MediaMetadata.METADATA_KEY_TITLE) ?: return null
+        val artist = m.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST) ?: ""
+        return "${c.packageName}|$title|$artist"
+    }
+
+    private fun checkTrack() {
+        if (!started) return
+        val key = currentTrackKey() ?: return
+        val prev = lastTrackKey
+        lastTrackKey = key
+        if (prev != null && prev != key && Prefs.switchOnNewTrack(ctx)) onNewTrack()
     }
 
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { list ->
@@ -60,6 +85,7 @@ class PlaybackWatcher(
         }
         Prefs.register(ctx, prefsListener)
         last = null
+        lastTrackKey = null
         evaluate()
         handler.postDelayed(poll, 1000)
     }
@@ -97,6 +123,7 @@ class PlaybackWatcher(
     private fun evaluate() {
         if (!started) return
         val d = monitor.decide()
+        checkTrack()
         val prev = last
         if (prev == null || prev.playing != d.playing || prev.source != d.source) {
             last = d

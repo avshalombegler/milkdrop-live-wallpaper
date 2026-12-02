@@ -34,6 +34,29 @@ object Prefs {
     fun unregister(ctx: Context, l: android.content.SharedPreferences.OnSharedPreferenceChangeListener) =
         sp(ctx).unregisterOnSharedPreferenceChangeListener(l)
 
+    private const val KEY_DURATION = "preset_duration_sec"
+    private const val KEY_FAVORITES_ONLY = "favorites_only"
+    private const val KEY_DISABLED_CATEGORIES = "disabled_categories"
+    private const val KEY_SWITCH_ON_TRACK = "switch_on_new_track"
+
+    fun presetDurationSec(ctx: Context): Int = sp(ctx).getInt(KEY_DURATION, 30)
+    fun setPresetDurationSec(ctx: Context, v: Int) = sp(ctx).edit().putInt(KEY_DURATION, v).apply()
+
+    fun favoritesOnly(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_FAVORITES_ONLY, false)
+    fun setFavoritesOnly(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(KEY_FAVORITES_ONLY, v).apply()
+
+    fun disabledCategories(ctx: Context): Set<String> =
+        sp(ctx).getStringSet(KEY_DISABLED_CATEGORIES, emptySet())!!.toSet()
+
+    fun setCategoryEnabled(ctx: Context, category: String, enabled: Boolean) {
+        val set = disabledCategories(ctx).toMutableSet()
+        if (enabled) set.remove(category) else set.add(category)
+        sp(ctx).edit().putStringSet(KEY_DISABLED_CATEGORIES, set).apply()
+    }
+
+    fun switchOnNewTrack(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_SWITCH_ON_TRACK, false)
+    fun setSwitchOnNewTrack(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(KEY_SWITCH_ON_TRACK, v).apply()
+
     fun debugOverlay(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_OVERLAY, true)
 
     fun setDebugOverlay(ctx: Context, on: Boolean) {

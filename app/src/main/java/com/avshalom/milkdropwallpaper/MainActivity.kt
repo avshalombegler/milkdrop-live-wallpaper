@@ -60,6 +60,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshApps()
+        if (::categoriesBox.isInitialized) refreshSettings()
         startProbe()
         handler.post(refresher)
     }
@@ -78,6 +79,8 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(24))
         }
+
+        buildSettings(root)
 
         root.addView(header("1. Permissions"))
         permText = body()
@@ -139,6 +142,92 @@ class MainActivity : Activity() {
         root.addView(button("Copy report to clipboard") { copyReport() })
 
         return ScrollView(this).apply { addView(root) }
+    }
+
+    // ---------- settings ----------
+
+    private lateinit var categoriesBox: LinearLayout
+    private lateinit var favoritesOnlySwitch: Switch
+
+    private fun buildSettings(root: LinearLayout) {
+        root.addView(header("Settings"))
+
+        root.addView(Switch(this).apply {
+            text = "Change preset when a new track starts"
+            isChecked = Prefs.switchOnNewTrack(this@MainActivity)
+            setPadding(0, dp(6), 0, dp(6))
+            setOnCheckedChangeListener { _, on -> Prefs.setSwitchOnNewTrack(this@MainActivity, on) }
+        })
+
+        favoritesOnlySwitch = Switch(this).apply {
+            isChecked = Prefs.favoritesOnly(this@MainActivity)
+            setPadding(0, dp(6), 0, dp(6))
+            setOnCheckedChangeListener { _, on ->
+                Prefs.setFavoritesOnly(this@MainActivity, on)
+                applyPresetSettings()
+            }
+        }
+        root.addView(favoritesOnlySwitch)
+
+        root.addView(body().apply { text = "Preset duration"; typeface = Typeface.DEFAULT })
+        val durations = intArrayOf(15, 30, 60, 120, 300)
+        root.addView(android.widget.RadioGroup(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            val current = Prefs.presetDurationSec(this@MainActivity)
+            durations.forEachIndexed { i, sec ->
+                addView(android.widget.RadioButton(this@MainActivity).apply {
+                    id = 1000 + i
+                    text = if (sec < 60) "${sec}s" else "${sec / 60}m"
+                    isChecked = sec == current
+                })
+            }
+            setOnCheckedChangeListener { _, checkedId ->
+                val sec = durations.getOrNull(checkedId - 1000) ?: return@setOnCheckedChangeListener
+                Prefs.setPresetDurationSec(this@MainActivity, sec)
+                applyPresetSettings()
+            }
+        })
+
+        root.addView(body().apply { text = "Categories"; typeface = Typeface.DEFAULT })
+        categoriesBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(categoriesBox)
+        refreshSettings()
+    }
+
+    private fun refreshSettings() {
+        val favCount = PresetLibrary.favorites(this).size
+        favoritesOnlySwitch.text = "Favorites only ($favCount favorites)" +
+            if (Prefs.favoritesOnly(this) && PresetLibrary.selection(this).favoritesFallback)
+                "\nNo favorites in the selected categories yet - playing all of them" else ""
+
+        categoriesBox.removeAllViews()
+        val disabled = Prefs.disabledCategories(this)
+        val cats = try {
+            PresetInstaller.ensure(this)
+            PresetLibrary.categories(this)
+        } catch (e: Exception) {
+            emptyMap()
+        }
+        if (cats.isEmpty()) {
+            categoriesBox.addView(body().apply { text = "(presets are installed when the wallpaper starts)" })
+        }
+        for ((cat, count) in cats) {
+            categoriesBox.addView(Switch(this).apply {
+                text = "$cat ($count)"
+                isChecked = cat !in disabled
+                setPadding(0, dp(4), 0, dp(4))
+                setOnCheckedChangeListener { _, on ->
+                    Prefs.setCategoryEnabled(this@MainActivity, cat, on)
+                    applyPresetSettings()
+                }
+            })
+        }
+    }
+
+    /** Pushes playlist-related settings to the running wallpaper right away. */
+    private fun applyPresetSettings() {
+        WallpaperCommands.send(WallpaperCommands.Cmd.RELOAD_PRESETS)
+        refreshSettings()
     }
 
     private fun header(t: String) = TextView(this).apply {

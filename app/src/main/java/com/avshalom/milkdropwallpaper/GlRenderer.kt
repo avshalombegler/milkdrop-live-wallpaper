@@ -144,6 +144,7 @@ class GlRenderer(
 
     fun reloadPresets() = gl.post {
         if (pm == 0L) return@post
+        ProjectMNative.setPresetDuration(pm, Prefs.presetDurationSec(ctx).toDouble())
         WallpaperStatus.presetCount = ProjectMNative.setPresets(pm, PresetLibrary.playableFiles(ctx), !live)
         afterPresetSwitch()
     }
@@ -305,7 +306,7 @@ class GlRenderer(
                 PresetLibrary.playableFiles(ctx),
                 PresetInstaller.textureDir(ctx).absolutePath,
                 width, height,
-                PRESET_SECONDS, SOFT_CUT_SECONDS,
+                Prefs.presetDurationSec(ctx).toDouble(), SOFT_CUT_SECONDS,
             )
         } catch (t: Throwable) {
             fail("projectM init: ${t.javaClass.simpleName}: ${t.message}")
@@ -437,7 +438,6 @@ class GlRenderer(
     companion object {
         private const val TAG = "GlRenderer"
         private const val FRAME_MS = 33L
-        private const val PRESET_SECONDS = 30.0
         private const val SOFT_CUT_SECONDS = 3.0
         private const val WARMUP_FRAMES = 30
 

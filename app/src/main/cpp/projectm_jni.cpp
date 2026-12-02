@@ -105,6 +105,13 @@ Java_com_avshalom_milkdropwallpaper_ProjectMNative_removeCurrent(JNIEnv*, jclass
 }
 
 JNIEXPORT void JNICALL
+Java_com_avshalom_milkdropwallpaper_ProjectMNative_setPresetDuration(JNIEnv*, jclass, jlong ptr, jdouble seconds) {
+    Instance* inst = from(ptr);
+    if (inst == nullptr) return;
+    projectm_set_preset_duration(inst->pm, seconds);
+}
+
+JNIEXPORT void JNICALL
 Java_com_avshalom_milkdropwallpaper_ProjectMNative_destroy(JNIEnv*, jclass, jlong ptr) {
     Instance* inst = from(ptr);
     if (inst == nullptr) return;

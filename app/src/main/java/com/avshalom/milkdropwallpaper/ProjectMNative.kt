@@ -16,6 +16,7 @@ object ProjectMNative {
     ): Long
 
     @JvmStatic external fun setPresets(handle: Long, presetFiles: Array<String>, hardCut: Boolean): Int
+    @JvmStatic external fun setPresetDuration(handle: Long, seconds: Double)
     @JvmStatic external fun removeCurrent(handle: Long, hardCut: Boolean)
     @JvmStatic external fun destroy(handle: Long)
     @JvmStatic external fun resize(handle: Long, width: Int, height: Int)
