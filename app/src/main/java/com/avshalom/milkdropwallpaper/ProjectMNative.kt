@@ -1,0 +1,25 @@
+package com.avshalom.milkdropwallpaper
+
+/** JNI entry points (app/src/main/cpp/projectm_jni.cpp). Call only on the GL thread. */
+object ProjectMNative {
+    init {
+        System.loadLibrary("mdwallpaper")
+    }
+
+    @JvmStatic external fun create(
+        presetDir: String,
+        textureDir: String,
+        width: Int,
+        height: Int,
+        presetSeconds: Double,
+        softCutSeconds: Double,
+    ): Long
+
+    @JvmStatic external fun destroy(handle: Long)
+    @JvmStatic external fun resize(handle: Long, width: Int, height: Int)
+    @JvmStatic external fun addPcmU8Mono(handle: Long, samples: ByteArray, count: Int)
+    @JvmStatic external fun renderFrame(handle: Long)
+    @JvmStatic external fun nextPreset(handle: Long, hardCut: Boolean)
+    @JvmStatic external fun presetCount(handle: Long): Int
+    @JvmStatic external fun currentPreset(handle: Long): String
+}

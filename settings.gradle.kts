@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Unofficial prebuilt projectM AARs (Prefab) for Android.
+        maven { url = uri("https://protyposis.github.io/projectm-android-builds/") }
     }
 }
 

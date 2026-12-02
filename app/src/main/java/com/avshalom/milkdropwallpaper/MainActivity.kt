@@ -39,6 +39,7 @@ class MainActivity : Activity() {
     private lateinit var visText: TextView
     private lateinit var playbackText: TextView
     private lateinit var appsBox: LinearLayout
+    private lateinit var wallpaperText: TextView
     private lateinit var spectrum: SpectrumView
 
     private val log = ArrayDeque<String>()
@@ -106,13 +107,20 @@ class MainActivity : Activity() {
         root.addView(appsBox)
         root.addView(button("Refresh app list") { refreshApps() })
 
-        root.addView(header("5. Live wallpaper"))
+        root.addView(header("5. MilkDrop wallpaper"))
+        root.addView(button("Set MilkDrop live wallpaper") { openWallpaperPicker(MilkdropWallpaperService::class.java) })
+        wallpaperText = body()
+        root.addView(wallpaperText)
+        root.addView(button("Next preset (while playing)") { WallpaperStatus.nextPresetRequested.set(true) })
+        root.addView(body().apply { text = "Tip: double tap an empty spot on the home screen for the next preset." })
+
+        root.addView(header("Test bars wallpaper (stage 1)"))
         root.addView(Switch(this).apply {
-            text = "Show debug text on the wallpaper"
+            text = "Show debug text on the test wallpaper"
             isChecked = Prefs.debugOverlay(this@MainActivity)
             setOnCheckedChangeListener { _, on -> Prefs.setDebugOverlay(this@MainActivity, on) }
         })
-        root.addView(button("Set as live wallpaper") { openWallpaperPicker() })
+        root.addView(button("Set test bars wallpaper") { openWallpaperPicker(SpectrumWallpaperService::class.java) })
 
         root.addView(header("6. Report"))
         root.addView(button("Share diagnostic report") { shareReport() })
@@ -209,6 +217,7 @@ class MainActivity : Activity() {
         playbackText.text = "isMusicActive(): ${monitor.isMusicActive()}\n" +
             "Media sessions:\n$sessionsText\n" +
             "Wallpaper decision: ${if (decision.playing) "LIVE" else "FROZEN"} (${decision.source}) [${decision.method}]"
+        wallpaperText.text = WallpaperStatus.summary()
     }
 
     private fun visualizerSummary(): String {
@@ -250,8 +259,8 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun openWallpaperPicker() {
-        val component = ComponentName(this, SpectrumWallpaperService::class.java)
+    private fun openWallpaperPicker(service: Class<*>) {
+        val component = ComponentName(this, service)
         val direct = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
             .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, component)
         try {
@@ -278,7 +287,7 @@ class MainActivity : Activity() {
         "${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE}), Android ${Build.VERSION.RELEASE} / SDK ${Build.VERSION.SDK_INT}, build ${Build.DISPLAY}"
 
     private fun report(): String = buildString {
-        appendLine("=== MilkDrop Wallpaper Probe report ===")
+        appendLine("=== MilkDrop Wallpaper report ===")
         appendLine("App version: ${packageManager.getPackageInfo(packageName, 0).versionName}")
         appendLine("Device: ${deviceInfo()}")
         appendLine()
@@ -290,6 +299,9 @@ class MainActivity : Activity() {
         appendLine()
         appendLine("--- Playback ---")
         appendLine(playbackText.text)
+        appendLine()
+        appendLine("--- MilkDrop wallpaper ---")
+        appendLine(WallpaperStatus.summary())
         appendLine()
         appendLine("--- Allowlist ---")
         val blocked = Prefs.blocked(this@MainActivity)

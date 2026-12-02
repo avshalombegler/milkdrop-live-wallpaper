@@ -81,12 +81,28 @@ class AudioProbe(val bandCount: Int = 48) {
         }
     }
 
+    private val waveLock = Any()
+    private var wave = ByteArray(0)
+    @Volatile var waveSeq = 0L; private set
+
+    /** Copies the latest raw 8-bit mono waveform into [out]; returns the sample count. */
+    fun copyWave(out: ByteArray): Int = synchronized(waveLock) {
+        val n = minOf(out.size, wave.size)
+        wave.copyInto(out, 0, 0, n)
+        n
+    }
+
     fun isLoudRecently(windowMs: Long = 2000): Boolean =
         SystemClock.elapsedRealtime() - lastLoudAt < windowMs
 
     private val listener = object : Visualizer.OnDataCaptureListener {
         override fun onWaveFormDataCapture(v: Visualizer?, waveform: ByteArray?, samplingRate: Int) {
             if (waveform == null || waveform.isEmpty()) return
+            synchronized(waveLock) {
+                if (wave.size != waveform.size) wave = ByteArray(waveform.size)
+                waveform.copyInto(wave)
+                waveSeq++
+            }
             var sum = 0.0
             var nonZero = false
             for (b in waveform) {

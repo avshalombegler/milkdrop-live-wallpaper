@@ -12,7 +12,27 @@ android {
         minSdk = 29
         targetSdk = 34
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.1-probe"
+        versionName = "0.2-projectm"
+
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
+        externalNativeBuild {
+            cmake {
+                arguments += "-DANDROID_STL=c++_shared"
+            }
+        }
+    }
+
+    buildFeatures {
+        prefab = true
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     // A fixed debug key is committed on purpose: every CI build is signed with the
@@ -40,4 +60,13 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    androidResources {
+        // Preset/texture folders may start with "!" or "_", which aapt ignores by default.
+        ignoreAssetsPattern = "!.svn:!.git:.*:!CVS:!thumbs.db:!picasa.ini:*~"
+    }
+}
+
+dependencies {
+    implementation("net.protyposis.projectm-unofficial:projectm-android:4.1.8")
 }

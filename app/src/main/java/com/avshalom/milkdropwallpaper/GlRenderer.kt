@@ -1,0 +1,425 @@
+package com.avshalom.milkdropwallpaper
+
+import android.content.Context
+import android.opengl.EGL14
+import android.opengl.EGLConfig
+import android.opengl.EGLContext
+import android.opengl.EGLDisplay
+import android.opengl.EGLExt
+import android.opengl.EGLSurface
+import android.opengl.GLES30
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.SystemClock
+import android.util.Log
+import android.view.Surface
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/**
+ * Owns a dedicated GL thread, an EGL (OpenGL ES 3) context and the projectM instance.
+ *
+ * Freeze model:
+ *  - live:   projectM renders ~30 fps.
+ *  - frozen: one last frame is rendered and also copied into [freezeTex]; then nothing
+ *            runs. If the surface is recreated (unlock, rotation, ...), the copy is drawn
+ *            again, so the frozen image never changes.
+ */
+class GlRenderer(private val ctx: Context, private val probe: AudioProbe) {
+
+    private val thread = HandlerThread("projectm-gl").apply { start() }
+    private val gl = Handler(thread.looper)
+
+    private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY
+    private var context: EGLContext = EGL14.EGL_NO_CONTEXT
+    private var config: EGLConfig? = null
+    private var windowSurface: EGLSurface = EGL14.EGL_NO_SURFACE
+    private var idleSurface: EGLSurface = EGL14.EGL_NO_SURFACE
+
+    private var pm = 0L
+    private var width = 0
+    private var height = 0
+    private var pmWidth = 0
+    private var pmHeight = 0
+
+    private var live = false
+    private var visible = false
+
+    private var freezeTex = 0
+    private var freezeW = 0
+    private var freezeH = 0
+    private var freezeValid = false
+    private var blitProgram = 0
+    private var blitVao = 0
+
+    private val wave = ByteArray(1024)
+    private var lastWaveSeq = -1L
+
+    private var frameScheduled = false
+    private var frames = 0
+    private var fpsWindowStart = 0L
+    private var lastPresetPoll = 0L
+
+    private val frameRunnable = Runnable { onFrame() }
+
+    // ---------------- public API (any thread) ----------------
+
+    fun surfaceCreated(surface: Surface) = gl.post {
+        if (!initEgl()) return@post
+        destroyWindowSurface()
+        windowSurface = EGL14.eglCreateWindowSurface(display, config, surface, intArrayOf(EGL14.EGL_NONE), 0)
+        if (windowSurface == EGL14.EGL_NO_SURFACE) {
+            fail("eglCreateWindowSurface: 0x" + Integer.toHexString(EGL14.eglGetError()))
+            return@post
+        }
+        makeCurrent(windowSurface)
+    }
+
+    fun surfaceChanged(w: Int, h: Int) = gl.post {
+        width = w
+        height = h
+        WallpaperStatus.surface = "${w}x$h"
+        if (windowSurface == EGL14.EGL_NO_SURFACE) return@post
+        makeCurrent(windowSurface)
+        ensureProjectM()
+        if (pm != 0L && (pmWidth != w || pmHeight != h)) {
+            ProjectMNative.resize(pm, w, h)
+            pmWidth = w
+            pmHeight = h
+        }
+        if (live) schedule(0) else presentFrozen()
+    }
+
+    /** Blocks until the GL thread no longer uses the surface (required by SurfaceHolder). */
+    fun surfaceDestroyed() = runOnGlAndWait {
+        gl.removeCallbacks(frameRunnable)
+        frameScheduled = false
+        destroyWindowSurface()
+    }
+
+    fun setVisible(v: Boolean) = gl.post {
+        visible = v
+        if (!v) {
+            gl.removeCallbacks(frameRunnable)
+            frameScheduled = false
+            return@post
+        }
+        if (live) schedule(0) else presentFrozen()
+    }
+
+    fun setLive(l: Boolean) = gl.post {
+        if (l == live) return@post
+        live = l
+        if (l) {
+            WallpaperStatus.state = "LIVE"
+            schedule(0)
+        } else {
+            gl.removeCallbacks(frameRunnable)
+            frameScheduled = false
+            WallpaperStatus.state = "FROZEN"
+            WallpaperStatus.fps = 0
+            freezeNow()
+        }
+    }
+
+    fun nextPreset() = gl.post {
+        if (pm == 0L) return@post
+        ProjectMNative.nextPreset(pm, !live)
+        if (!live) {
+            // Show the new preset immediately as the frozen image.
+            freezeValid = false
+            presentFrozen()
+        }
+    }
+
+    fun release() {
+        runOnGlAndWait {
+            gl.removeCallbacks(frameRunnable)
+            if (pm != 0L) {
+                ProjectMNative.destroy(pm)
+                pm = 0L
+            }
+            if (freezeTex != 0) GLES30.glDeleteTextures(1, intArrayOf(freezeTex), 0)
+            if (blitProgram != 0) GLES30.glDeleteProgram(blitProgram)
+            if (blitVao != 0) GLES30.glDeleteVertexArrays(1, intArrayOf(blitVao), 0)
+            destroyWindowSurface()
+            if (display != EGL14.EGL_NO_DISPLAY) {
+                EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
+                if (idleSurface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, idleSurface)
+                if (context != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(display, context)
+                EGL14.eglTerminate(display)
+            }
+            display = EGL14.EGL_NO_DISPLAY
+            context = EGL14.EGL_NO_CONTEXT
+        }
+        thread.quitSafely()
+    }
+
+    // ---------------- GL thread ----------------
+
+    private fun schedule(delayMs: Long) {
+        if (frameScheduled) return
+        frameScheduled = true
+        gl.postDelayed(frameRunnable, delayMs)
+    }
+
+    private fun onFrame() {
+        frameScheduled = false
+        if (!live || !visible || windowSurface == EGL14.EGL_NO_SURFACE || pm == 0L) return
+        val start = SystemClock.elapsedRealtime()
+
+        if (WallpaperStatus.nextPresetRequested.getAndSet(false)) ProjectMNative.nextPreset(pm, false)
+        renderProjectM(copyToFreeze = false)
+        swap()
+        countFps(start)
+        if (start - lastPresetPoll > 1000) {
+            lastPresetPoll = start
+            WallpaperStatus.currentPreset = ProjectMNative.currentPreset(pm)
+        }
+
+        val spent = SystemClock.elapsedRealtime() - start
+        schedule((FRAME_MS - spent).coerceAtLeast(1))
+    }
+
+    private fun freezeNow() {
+        if (windowSurface == EGL14.EGL_NO_SURFACE || pm == 0L) return
+        renderProjectM(copyToFreeze = true)
+        swap()
+    }
+
+    /** Shows the frozen image: the saved copy if it fits, otherwise one freshly rendered frame. */
+    private fun presentFrozen() {
+        if (live || !visible || windowSurface == EGL14.EGL_NO_SURFACE || pm == 0L) return
+        if (freezeValid && freezeW == width && freezeH == height) {
+            drawFreezeTexture()
+        } else {
+            // A freshly loaded preset starts almost black (MilkDrop builds the image through
+            // feedback), so let it run ~1 s off-screen before taking the frozen frame.
+            repeat(WARMUP_FRAMES) { renderProjectM(copyToFreeze = false) }
+            renderProjectM(copyToFreeze = true)
+        }
+        swap()
+        WallpaperStatus.currentPreset = ProjectMNative.currentPreset(pm)
+    }
+
+    private fun renderProjectM(copyToFreeze: Boolean) {
+        val seq = probe.waveSeq
+        if (seq != lastWaveSeq) {
+            lastWaveSeq = seq
+            val n = probe.copyWave(wave)
+            if (n > 0) ProjectMNative.addPcmU8Mono(pm, wave, n)
+        }
+        ProjectMNative.renderFrame(pm)
+        if (copyToFreeze) copyFramebufferToFreezeTexture()
+    }
+
+    private fun copyFramebufferToFreezeTexture() {
+        if (freezeTex == 0 || freezeW != width || freezeH != height) {
+            if (freezeTex == 0) {
+                val t = IntArray(1)
+                GLES30.glGenTextures(1, t, 0)
+                freezeTex = t[0]
+            }
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, freezeTex)
+            GLES30.glTexImage2D(
+                GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA, width, height, 0,
+                GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null,
+            )
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+            freezeW = width
+            freezeH = height
+        }
+        GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, 0)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, freezeTex)
+        GLES30.glCopyTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+        freezeValid = true
+    }
+
+    private fun drawFreezeTexture() {
+        if (blitProgram == 0) {
+            blitProgram = buildProgram(BLIT_VS, BLIT_FS)
+            val v = IntArray(1)
+            GLES30.glGenVertexArrays(1, v, 0)
+            blitVao = v[0]
+        }
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+        GLES30.glViewport(0, 0, width, height)
+        GLES30.glDisable(GLES30.GL_BLEND)
+        GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+        GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+        GLES30.glUseProgram(blitProgram)
+        GLES30.glBindVertexArray(blitVao)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, freezeTex)
+        GLES30.glUniform1i(GLES30.glGetUniformLocation(blitProgram, "tex"), 0)
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        GLES30.glBindVertexArray(0)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+        GLES30.glUseProgram(0)
+    }
+
+    private fun ensureProjectM() {
+        if (pm != 0L || width <= 0 || height <= 0) return
+        try {
+            WallpaperStatus.state = "installing presets"
+            PresetInstaller.ensure(ctx)
+            pm = ProjectMNative.create(
+                PresetInstaller.presetDir(ctx).absolutePath,
+                PresetInstaller.textureDir(ctx).absolutePath,
+                width, height,
+                PRESET_SECONDS, SOFT_CUT_SECONDS,
+            )
+        } catch (t: Throwable) {
+            fail("projectM init: ${t.javaClass.simpleName}: ${t.message}")
+            return
+        }
+        if (pm == 0L) {
+            fail("projectm_create() returned null")
+            return
+        }
+        pmWidth = width
+        pmHeight = height
+        WallpaperStatus.presetCount = ProjectMNative.presetCount(pm)
+        WallpaperStatus.state = if (live) "LIVE" else "FROZEN"
+    }
+
+    private fun initEgl(): Boolean {
+        if (context != EGL14.EGL_NO_CONTEXT) return true
+        display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+        val version = IntArray(2)
+        if (!EGL14.eglInitialize(display, version, 0, version, 1)) {
+            fail("eglInitialize failed")
+            return false
+        }
+        val attribs = intArrayOf(
+            EGL14.EGL_RED_SIZE, 8,
+            EGL14.EGL_GREEN_SIZE, 8,
+            EGL14.EGL_BLUE_SIZE, 8,
+            EGL14.EGL_ALPHA_SIZE, 8,
+            EGL14.EGL_RENDERABLE_TYPE, EGLExt.EGL_OPENGL_ES3_BIT_KHR,
+            EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT or EGL14.EGL_PBUFFER_BIT,
+            EGL14.EGL_NONE,
+        )
+        val configs = arrayOfNulls<EGLConfig>(1)
+        val num = IntArray(1)
+        if (!EGL14.eglChooseConfig(display, attribs, 0, configs, 0, 1, num, 0) || num[0] == 0) {
+            fail("No OpenGL ES 3 EGL config")
+            return false
+        }
+        config = configs[0]
+        context = EGL14.eglCreateContext(
+            display, config, EGL14.EGL_NO_CONTEXT,
+            intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE), 0,
+        )
+        if (context == EGL14.EGL_NO_CONTEXT) {
+            fail("eglCreateContext (ES3) failed")
+            return false
+        }
+        // 1x1 surface keeps the context current while no window surface exists.
+        idleSurface = EGL14.eglCreatePbufferSurface(
+            display, config, intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0,
+        )
+        makeCurrent(idleSurface)
+        WallpaperStatus.glRenderer = (GLES30.glGetString(GLES30.GL_RENDERER) ?: "?") +
+            " / " + (GLES30.glGetString(GLES30.GL_VERSION) ?: "?")
+        return true
+    }
+
+    private fun makeCurrent(surface: EGLSurface) {
+        if (!EGL14.eglMakeCurrent(display, surface, surface, context)) {
+            fail("eglMakeCurrent: 0x" + Integer.toHexString(EGL14.eglGetError()))
+        }
+    }
+
+    private fun destroyWindowSurface() {
+        if (windowSurface == EGL14.EGL_NO_SURFACE) return
+        makeCurrent(idleSurface)
+        EGL14.eglDestroySurface(display, windowSurface)
+        windowSurface = EGL14.EGL_NO_SURFACE
+    }
+
+    private fun swap() {
+        if (!EGL14.eglSwapBuffers(display, windowSurface)) {
+            val err = EGL14.eglGetError()
+            if (err != EGL14.EGL_SUCCESS) Log.w(TAG, "eglSwapBuffers: 0x" + Integer.toHexString(err))
+        }
+    }
+
+    private fun countFps(now: Long) {
+        frames++
+        if (now - fpsWindowStart >= 1000) {
+            WallpaperStatus.fps = frames
+            frames = 0
+            fpsWindowStart = now
+        }
+    }
+
+    private fun fail(msg: String) {
+        Log.e(TAG, msg)
+        WallpaperStatus.lastError = msg
+    }
+
+    private fun runOnGlAndWait(block: () -> Unit) {
+        if (Thread.currentThread() == thread) {
+            block()
+            return
+        }
+        val latch = CountDownLatch(1)
+        val posted = gl.post {
+            try {
+                block()
+            } finally {
+                latch.countDown()
+            }
+        }
+        if (posted) latch.await(2, TimeUnit.SECONDS)
+    }
+
+    private fun buildProgram(vs: String, fs: String): Int {
+        fun compile(type: Int, src: String): Int {
+            val s = GLES30.glCreateShader(type)
+            GLES30.glShaderSource(s, src)
+            GLES30.glCompileShader(s)
+            val ok = IntArray(1)
+            GLES30.glGetShaderiv(s, GLES30.GL_COMPILE_STATUS, ok, 0)
+            if (ok[0] == 0) fail("shader: " + GLES30.glGetShaderInfoLog(s))
+            return s
+        }
+        val p = GLES30.glCreateProgram()
+        val v = compile(GLES30.GL_VERTEX_SHADER, vs)
+        val f = compile(GLES30.GL_FRAGMENT_SHADER, fs)
+        GLES30.glAttachShader(p, v)
+        GLES30.glAttachShader(p, f)
+        GLES30.glLinkProgram(p)
+        GLES30.glDeleteShader(v)
+        GLES30.glDeleteShader(f)
+        return p
+    }
+
+    companion object {
+        private const val TAG = "GlRenderer"
+        private const val FRAME_MS = 33L
+        private const val PRESET_SECONDS = 30.0
+        private const val SOFT_CUT_SECONDS = 3.0
+        private const val WARMUP_FRAMES = 30
+
+        private const val BLIT_VS = """#version 300 es
+out vec2 uv;
+void main() {
+    vec2 p = vec2(float((gl_VertexID & 1) * 2 - 1), float((gl_VertexID >> 1) * 2 - 1));
+    uv = p * 0.5 + 0.5;
+    gl_Position = vec4(p, 0.0, 1.0);
+}"""
+
+        private const val BLIT_FS = """#version 300 es
+precision mediump float;
+in vec2 uv;
+uniform sampler2D tex;
+out vec4 color;
+void main() { color = texture(tex, uv); }"""
+    }
+}

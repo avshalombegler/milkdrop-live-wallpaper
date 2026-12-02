@@ -28,6 +28,12 @@ object Prefs {
         if (pkg !in s) sp(ctx).edit().putStringSet(KEY_SEEN, s + pkg).apply()
     }
 
+    fun register(ctx: Context, l: android.content.SharedPreferences.OnSharedPreferenceChangeListener) =
+        sp(ctx).registerOnSharedPreferenceChangeListener(l)
+
+    fun unregister(ctx: Context, l: android.content.SharedPreferences.OnSharedPreferenceChangeListener) =
+        sp(ctx).unregisterOnSharedPreferenceChangeListener(l)
+
     fun debugOverlay(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_OVERLAY, true)
 
     fun setDebugOverlay(ctx: Context, on: Boolean) {

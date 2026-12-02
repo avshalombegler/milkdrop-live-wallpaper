@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MilkDrop Wallpaper Probe</string>
-    <string name="wallpaper_name">Audio Probe Wallpaper</string>
+    <string name="app_name">MilkDrop Wallpaper</string>
+    <string name="wallpaper_name">Audio Probe Wallpaper (test bars)</string>
     <string name="wallpaper_description">Test wallpaper: spectrum bars from the system output mix, frozen when nothing is playing.</string>
+    <string name="milkdrop_wallpaper_name">MilkDrop Live Wallpaper</string>
+    <string name="milkdrop_wallpaper_description">MilkDrop presets (projectM) that react to music from the apps you allow, and freeze when playback stops. Double tap: next preset.</string>
 </resources>

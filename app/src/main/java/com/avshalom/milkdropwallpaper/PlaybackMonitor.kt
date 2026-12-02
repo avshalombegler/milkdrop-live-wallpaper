@@ -68,6 +68,8 @@ class PlaybackMonitor(private val ctx: Context) {
             PlaybackState.STATE_STOPPED -> "STOPPED"
             PlaybackState.STATE_BUFFERING -> "BUFFERING"
             PlaybackState.STATE_NONE -> "NONE"
+            PlaybackState.STATE_ERROR -> "ERROR (idle/stale session)"
+            PlaybackState.STATE_CONNECTING -> "CONNECTING"
             else -> "STATE_$state"
         }
 
