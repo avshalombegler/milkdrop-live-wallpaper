@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,12 +45,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.avshalom.milkdropwallpaper.AppActions
 import com.avshalom.milkdropwallpaper.PresetLibrary
 import com.avshalom.milkdropwallpaper.R
+import com.avshalom.milkdropwallpaper.VisualizerActivity
 import com.avshalom.milkdropwallpaper.WallpaperCommands
 import com.avshalom.milkdropwallpaper.WallpaperStatus
 
@@ -124,14 +127,18 @@ private fun PresetCard(tick: Long, active: Boolean) {
                     .width(108.dp)
                     .aspectRatio(thumb?.let { it.width.toFloat() / it.height } ?: 0.46f)
                     .clip(MaterialTheme.shapes.medium)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    // Full screen only while music plays (the wallpaper is then live behind it).
+                    .clickable(enabled = running && WallpaperStatus.playing && WallpaperStatus.pauseReason == null) {
+                        ctx.startActivity(android.content.Intent(ctx, VisualizerActivity::class.java))
+                    },
             ) {
                 if (thumb != null && running) {
                     Image(thumb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
             }
             Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (running) {
                     Text(
                         PresetLibrary.category(path),
@@ -139,9 +146,14 @@ private fun PresetCard(tick: Long, active: Boolean) {
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
                     )
                 } else {
-                    Text(stringResource(R.string.home_no_preset), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.home_no_preset),
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                    )
                 }
                 Spacer(Modifier.height(10.dp))
                 StatusPill(running)
@@ -209,6 +221,7 @@ private fun StatusPill(running: Boolean) {
             stringResource(R.string.status_playing_from, remember(pkg) { AppActions.appLabel(ctx, pkg) }),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
     }
 }
