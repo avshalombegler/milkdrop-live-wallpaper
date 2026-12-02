@@ -81,6 +81,9 @@ object Prefs {
     fun pauseWhenHot(ctx: Context): Boolean = sp(ctx).getBoolean("pause_when_hot", true)
     fun setPauseWhenHot(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("pause_when_hot", v).apply()
 
+    fun switchOnDrop(ctx: Context): Boolean = sp(ctx).getBoolean("switch_on_drop", false)
+    fun setSwitchOnDrop(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("switch_on_drop", v).apply()
+
     fun debugOverlay(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_OVERLAY, true)
 
     fun setDebugOverlay(ctx: Context, on: Boolean) {

@@ -162,7 +162,11 @@ class GlRenderer(
         autoSkipDark = Prefs.autoSkipDark(ctx)
         if (pm == 0L) return
         ProjectMNative.setFps(pm, targetFps)
-        ProjectMNative.setPresetDuration(pm, Prefs.presetDurationSec(ctx).toDouble())
+        val duration = Prefs.presetDurationSec(ctx).toDouble()
+        ProjectMNative.setPresetDuration(pm, duration)
+        // Drop switching: "preset duration" stays the maximum; a drop may switch earlier,
+        // but only after half of it (at least 10 s).
+        ProjectMNative.setHardCut(pm, Prefs.switchOnDrop(ctx), maxOf(10.0, duration / 2), HARD_CUT_SENSITIVITY)
         ProjectMNative.setBeatSensitivity(pm, Prefs.beatSensitivity(ctx))
     }
 
@@ -587,6 +591,7 @@ class GlRenderer(
         private const val DARK_CHECKS_TO_SKIP = 6     // seconds
         private const val SOFT_CUT_SECONDS = 3.0
         private const val WARMUP_FRAMES = 30
+        private const val HARD_CUT_SENSITIVITY = 2.0f // projectM default
 
         private const val BLIT_VS = """#version 300 es
 out vec2 uv;

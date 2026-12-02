@@ -69,8 +69,6 @@ fun PresetsScreen() {
         }
     }
 
-    var newTrack by remember { mutableStateOf(Prefs.switchOnNewTrack(ctx)) }
-    var duration by remember { mutableIntStateOf(Prefs.presetDurationSec(ctx)) }
     var favOnly by remember { mutableStateOf(Prefs.favoritesOnly(ctx)) }
     var disabled by remember { mutableStateOf(Prefs.disabledCategories(ctx)) }
 
@@ -81,22 +79,6 @@ fun PresetsScreen() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SectionCard(stringResource(R.string.presets_playback)) {
-            SwitchRow(stringResource(R.string.presets_new_track), stringResource(R.string.presets_new_track_sub), newTrack) {
-                newTrack = it
-                Prefs.setSwitchOnNewTrack(ctx, it)
-            }
-            ChoiceRow(
-                stringResource(R.string.presets_duration),
-                listOf("15s" to 15, "30s" to 30, "1m" to 60, "2m" to 120, "5m" to 300),
-                duration,
-            ) {
-                duration = it
-                Prefs.setPresetDurationSec(ctx, it)
-                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
-            }
-        }
-
         SectionCard(stringResource(R.string.presets_selection)) {
             SwitchRow(
                 stringResource(R.string.presets_favorites_only),

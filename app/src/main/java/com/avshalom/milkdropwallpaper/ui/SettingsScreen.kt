@@ -30,6 +30,9 @@ import com.avshalom.milkdropwallpaper.WallpaperCommands
 @Composable
 fun SettingsScreen() {
     val ctx = LocalContext.current
+    var newTrack by remember { mutableStateOf(Prefs.switchOnNewTrack(ctx)) }
+    var onDrop by remember { mutableStateOf(Prefs.switchOnDrop(ctx)) }
+    var duration by remember { mutableIntStateOf(Prefs.presetDurationSec(ctx)) }
     var fps by remember { mutableIntStateOf(Prefs.fps(ctx)) }
     var skipDark by remember { mutableStateOf(Prefs.autoSkipDark(ctx)) }
     var lock by remember { mutableStateOf(Prefs.animateOnLockScreen(ctx)) }
@@ -44,6 +47,27 @@ fun SettingsScreen() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        SectionCard(stringResource(R.string.presets_playback)) {
+            SwitchRow(stringResource(R.string.presets_new_track), stringResource(R.string.presets_new_track_sub), newTrack) {
+                newTrack = it
+                Prefs.setSwitchOnNewTrack(ctx, it)
+            }
+            SwitchRow(stringResource(R.string.settings_drop), stringResource(R.string.settings_drop_sub), onDrop) {
+                onDrop = it
+                Prefs.setSwitchOnDrop(ctx, it)
+                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
+            }
+            ChoiceRow(
+                stringResource(if (onDrop) R.string.presets_duration_max else R.string.presets_duration),
+                listOf("15s" to 15, "30s" to 30, "1m" to 60, "2m" to 120, "5m" to 300),
+                duration,
+            ) {
+                duration = it
+                Prefs.setPresetDurationSec(ctx, it)
+                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
+            }
+        }
+
         SectionCard(stringResource(R.string.settings_visual)) {
             ChoiceRow(stringResource(R.string.settings_fps), listOf("\u200E30 fps" to 30, "\u200E60 fps" to 60), fps) {
                 fps = it

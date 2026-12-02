@@ -74,4 +74,7 @@
     <string name="settings_diagnostics">דיאגנוסטיקה</string>
     <string name="settings_diagnostics_sub">בדיקת לכידת אודיו, סשנים של מדיה, מצב המנוע, דוח</string>
     <string name="settings_version">גרסה %1$s</string>
+    <string name="settings_drop">החלף פריסט בדרופ</string>
+    <string name="settings_drop_sub">חיתוך מיידי בביט חזק ופתאומי, אחרי לפחות חצי ממשך הפריסט</string>
+    <string name="presets_duration_max">משך פריסט מקסימלי</string>
 </resources>

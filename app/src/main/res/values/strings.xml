@@ -74,4 +74,7 @@
     <string name="settings_diagnostics">Diagnostics</string>
     <string name="settings_diagnostics_sub">Audio capture test, media sessions, engine status, report</string>
     <string name="settings_version">Version %1$s</string>
+    <string name="settings_drop">Change preset on a drop</string>
+    <string name="settings_drop_sub">Instant cut on a sudden loud beat, after at least half the preset duration</string>
+    <string name="presets_duration_max">Maximum preset duration</string>
 </resources>

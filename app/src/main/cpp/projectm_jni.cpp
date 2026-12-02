@@ -125,6 +125,18 @@ Java_com_avshalom_milkdropwallpaper_ProjectMNative_setBeatSensitivity(JNIEnv*, j
     projectm_set_beat_sensitivity(inst->pm, value);
 }
 
+// Beat-based hard cuts: switch immediately on a sudden loudness jump ("drop"),
+// but not earlier than minSeconds after the previous switch.
+JNIEXPORT void JNICALL
+Java_com_avshalom_milkdropwallpaper_ProjectMNative_setHardCut(
+        JNIEnv*, jclass, jlong ptr, jboolean enabled, jdouble minSeconds, jfloat sensitivity) {
+    Instance* inst = from(ptr);
+    if (inst == nullptr) return;
+    projectm_set_hard_cut_enabled(inst->pm, enabled == JNI_TRUE);
+    projectm_set_hard_cut_duration(inst->pm, minSeconds);
+    projectm_set_hard_cut_sensitivity(inst->pm, sensitivity);
+}
+
 JNIEXPORT void JNICALL
 Java_com_avshalom_milkdropwallpaper_ProjectMNative_destroy(JNIEnv*, jclass, jlong ptr) {
     Instance* inst = from(ptr);
