@@ -45,7 +45,7 @@ fun SettingsScreen() {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SectionCard(stringResource(R.string.settings_visual)) {
-            ChoiceRow(stringResource(R.string.settings_fps), listOf("30 fps" to 30, "60 fps" to 60), fps) {
+            ChoiceRow(stringResource(R.string.settings_fps), listOf("\u200E30 fps" to 30, "\u200E60 fps" to 60), fps) {
                 fps = it
                 Prefs.setFps(ctx, it)
                 WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)

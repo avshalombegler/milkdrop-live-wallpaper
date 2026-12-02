@@ -62,7 +62,7 @@
     <string name="settings_saver">הקפא במצב חיסכון בסוללה</string>
     <string name="settings_hot">הגנה מחום</string>
     <string name="settings_hot_sub">‏30 fps כשחם, הקפאה כשחם מאוד</string>
-    <string name="settings_low_battery">הקפא כשהסוללה מתחת ל- (לא בטעינה)</string>
+    <string name="settings_low_battery">הקפא כשהסוללה נמוכה (לא בזמן טעינה)</string>
     <string name="never">אף פעם</string>
     <string name="settings_shortcuts">ווידג\'טים וקיצורים</string>
     <string name="settings_add_small_widget">הוסף ווידג\'ט \"פריסט הבא\" (1×1)</string>

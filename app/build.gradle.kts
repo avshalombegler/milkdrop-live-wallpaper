@@ -13,7 +13,7 @@ android {
         minSdk = 29
         targetSdk = 34
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.8-ui"
+        versionName = "0.8.1-ui"
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -50,8 +50,14 @@ android {
     }
 
     buildTypes {
+        // R8 shrinks the Compose libraries (the APK is installed as a debug build).
+        debug {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 

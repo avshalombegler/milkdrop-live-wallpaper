@@ -62,7 +62,7 @@
     <string name="settings_saver">Freeze in battery saver</string>
     <string name="settings_hot">Protect from heat</string>
     <string name="settings_hot_sub">30 fps when warm, freeze when hot</string>
-    <string name="settings_low_battery">Freeze when battery is below (not while charging)</string>
+    <string name="settings_low_battery">Freeze on low battery (not while charging)</string>
     <string name="never">Never</string>
     <string name="settings_shortcuts">Widgets &amp; shortcuts</string>
     <string name="settings_add_small_widget">Add “Next preset” widget (1×1)</string>

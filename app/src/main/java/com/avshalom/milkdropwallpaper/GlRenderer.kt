@@ -258,17 +258,11 @@ class GlRenderer(
         choreographer?.postFrameCallback(frameCallback)
     }
 
-    /**
-     * Once a second, samples 5 pixels of the rendered frame. If the preset stays (almost)
-     * completely black for 6 s after its first 4 s, it is skipped.
-     */
-    private fun checkDark(now: Long) {
-        if (now - lastDarkCheck < 1000 || now - presetStartedAt < 4000) return
-        lastDarkCheck = now
+    /** Brightest channel (0..255) among 9 sample points of the current frame. */
+    private fun sampleMaxLuma(): Int {
         GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, 0)
         var maxLuma = 0
-        val points = arrayOf(0.5f to 0.5f, 0.25f to 0.25f, 0.75f to 0.25f, 0.25f to 0.75f, 0.75f to 0.75f)
-        for ((fx, fy) in points) {
+        for (fx in floatArrayOf(0.25f, 0.5f, 0.75f)) for (fy in floatArrayOf(0.25f, 0.5f, 0.75f)) {
             pixel.clear()
             GLES30.glReadPixels((width * fx).toInt(), (height * fy).toInt(), 1, 1,
                 GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixel)
@@ -277,6 +271,17 @@ class GlRenderer(
             val b = pixel.get(2).toInt() and 0xFF
             maxLuma = maxOf(maxLuma, maxOf(r, g, b))
         }
+        return maxLuma
+    }
+
+    /**
+     * Once a second, samples 9 pixels of the rendered frame. If the preset stays (almost)
+     * completely black for 6 s after its first 4 s, it is skipped.
+     */
+    private fun checkDark(now: Long) {
+        if (now - lastDarkCheck < 1000 || now - presetStartedAt < 4000) return
+        lastDarkCheck = now
+        val maxLuma = sampleMaxLuma()
         darkChecks = if (maxLuma < DARK_THRESHOLD) darkChecks + 1 else 0
         if (darkChecks >= DARK_CHECKS_TO_SKIP) {
             darkChecks = 0
@@ -307,8 +312,17 @@ class GlRenderer(
         } else {
             // A freshly loaded preset starts almost black (MilkDrop builds the image through
             // feedback), so let it run ~1 s off-screen before taking the frozen frame.
-            repeat(WARMUP_FRAMES) { renderProjectM(copyToFreeze = false) }
-            renderProjectM(copyToFreeze = true)
+            // Without audio some presets stay black; try a few others for the frozen image.
+            var attempt = 0
+            while (true) {
+                repeat(WARMUP_FRAMES) { renderProjectM(copyToFreeze = false) }
+                renderProjectM(copyToFreeze = false)
+                if (!autoSkipDark || attempt >= 4 || sampleMaxLuma() >= DARK_THRESHOLD) break
+                attempt++
+                WallpaperStatus.darkSkips++
+                ProjectMNative.nextPreset(pm, true)
+            }
+            copyFramebufferToFreezeTexture()
         }
         if (visible) swap()
         publishPreset()
