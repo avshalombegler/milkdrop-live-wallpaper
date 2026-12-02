@@ -3,15 +3,13 @@ package com.avshalom.milkdropwallpaper
 import android.Manifest
 import android.content.pm.PackageManager
 import android.service.wallpaper.WallpaperService
-import android.view.GestureDetector
-import android.view.MotionEvent
 import android.view.SurfaceHolder
 
 /**
  * MilkDrop (projectM) live wallpaper.
  *  - Moves while an allowed app is playing.
  *  - Freezes instantly on the last frame when playback stops (no rendering, Visualizer off).
- *  - Double tap on an empty home-screen area: next preset.
+ *  - No touch handling: double tap is left to the launcher (screen off / on).
  */
 class MilkdropWallpaperService : WallpaperService() {
 
@@ -24,14 +22,6 @@ class MilkdropWallpaperService : WallpaperService() {
         private var visibleNow = false
         private var playing = false
 
-        private val gestures by lazy {
-            GestureDetector(this@MilkdropWallpaperService, object : GestureDetector.SimpleOnGestureListener() {
-                override fun onDoubleTap(e: MotionEvent): Boolean {
-                    renderer.nextPreset()
-                    return true
-                }
-            })
-        }
 
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
@@ -41,8 +31,8 @@ class MilkdropWallpaperService : WallpaperService() {
                 WallpaperStatus.source = "${d.source} [${d.method}]"
                 applyState()
             }
-            setTouchEventsEnabled(true)
-            WallpaperStatus.engineRunning = true
+            setTouchEventsEnabled(false)
+            WallpaperStatus.engineStarted()
             WallpaperStatus.lastError = null
         }
 
@@ -68,16 +58,12 @@ class MilkdropWallpaperService : WallpaperService() {
             applyState()
         }
 
-        override fun onTouchEvent(event: MotionEvent) {
-            gestures.onTouchEvent(event)
-        }
 
         override fun onDestroy() {
             watcher.stop()
             probe.stop()
             renderer.release()
-            WallpaperStatus.engineRunning = false
-            WallpaperStatus.state = "stopped"
+            WallpaperStatus.engineStopped()
             super.onDestroy()
         }
 

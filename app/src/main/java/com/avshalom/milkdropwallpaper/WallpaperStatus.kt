@@ -7,7 +7,21 @@ import java.util.concurrent.atomic.AtomicBoolean
  * diagnostic screen (both run in the same process).
  */
 object WallpaperStatus {
-    @Volatile var engineRunning = false
+    // Preview and home-screen engines can coexist; count them.
+    private val engines = java.util.concurrent.atomic.AtomicInteger(0)
+    val engineRunning: Boolean get() = engines.get() > 0
+
+    fun engineStarted() {
+        engines.incrementAndGet()
+    }
+
+    fun engineStopped() {
+        if (engines.decrementAndGet() <= 0) {
+            engines.set(0)
+            state = "stopped"
+        }
+    }
+
     @Volatile var state = "not started"
     @Volatile var glRenderer = "-"
     @Volatile var surface = "-"

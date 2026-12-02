@@ -111,8 +111,7 @@ class MainActivity : Activity() {
         root.addView(button("Set MilkDrop live wallpaper") { openWallpaperPicker(MilkdropWallpaperService::class.java) })
         wallpaperText = body()
         root.addView(wallpaperText)
-        root.addView(button("Next preset (while playing)") { WallpaperStatus.nextPresetRequested.set(true) })
-        root.addView(body().apply { text = "Tip: double tap an empty spot on the home screen for the next preset." })
+        root.addView(button("Next preset (applied on next playback)") { WallpaperStatus.nextPresetRequested.set(true) })
 
         root.addView(header("Test bars wallpaper (stage 1)"))
         root.addView(Switch(this).apply {
