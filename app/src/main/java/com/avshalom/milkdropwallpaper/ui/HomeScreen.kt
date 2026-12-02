@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -40,9 +41,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.avshalom.milkdropwallpaper.AppActions
 import com.avshalom.milkdropwallpaper.PresetLibrary
@@ -132,14 +135,9 @@ private fun PresetCard(tick: Long, active: Boolean) {
                 if (running) {
                     Text(
                         PresetLibrary.category(path),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        PresetLibrary.displayName(path),
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 3,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 } else {
@@ -150,21 +148,24 @@ private fun PresetCard(tick: Long, active: Boolean) {
             }
         }
         Spacer(Modifier.height(18.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            BigButton(
-                if (isFav) R.drawable.ic_favorite else R.drawable.ic_favorite_border,
-                stringResource(R.string.widget_favorite),
-                enabled = running,
-            ) {
-                PresetLibrary.toggleFavorite(ctx, path)
-                favVersion++
-            }
-            BigButton(R.drawable.ic_block, stringResource(R.string.widget_hide), enabled = running) {
-                PresetLibrary.hide(ctx, path)
-                WallpaperCommands.send(WallpaperCommands.Cmd.HIDE_CURRENT)
-            }
-            BigButton(R.drawable.ic_skip_next, stringResource(R.string.widget_next_label), enabled = running) {
-                WallpaperCommands.send(WallpaperCommands.Cmd.NEXT_PRESET)
+        // Fixed physical order in every language: left = never show, middle = favorite, right = next.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                BigButton(R.drawable.ic_block, stringResource(R.string.widget_hide), enabled = running) {
+                    PresetLibrary.hide(ctx, path)
+                    WallpaperCommands.send(WallpaperCommands.Cmd.HIDE_CURRENT)
+                }
+                BigButton(
+                    if (isFav) R.drawable.ic_favorite else R.drawable.ic_favorite_border,
+                    stringResource(R.string.widget_favorite),
+                    enabled = running,
+                ) {
+                    PresetLibrary.toggleFavorite(ctx, path)
+                    favVersion++
+                }
+                BigButton(R.drawable.ic_skip_next, stringResource(R.string.widget_next_label), enabled = running) {
+                    WallpaperCommands.send(WallpaperCommands.Cmd.NEXT_PRESET)
+                }
             }
         }
     }

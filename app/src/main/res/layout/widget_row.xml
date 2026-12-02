@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Button row. Each button takes an equal share, so the widget works at 3x1 or wider
+<!-- Button row (fixed left-to-right order: never show, favorite, next). Each button takes an equal share, so the widget works at 3x1 or wider
      and more buttons can be added later by adding another cell. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
@@ -8,26 +8,10 @@
     android:layout_margin="4dp"
     android:background="@drawable/widget_bg_row"
     android:gravity="center_vertical"
+    android:layoutDirection="ltr"
     android:orientation="horizontal"
     android:paddingStart="6dp"
     android:paddingEnd="6dp">
-
-    <FrameLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1">
-
-        <ImageView
-            android:id="@+id/btn_favorite"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
-            android:layout_gravity="center"
-            android:background="@drawable/widget_btn_bg"
-            android:contentDescription="@string/widget_favorite"
-            android:padding="13dp"
-            android:src="@drawable/ic_favorite_border"
-            android:tint="@color/widget_icon" />
-    </FrameLayout>
 
     <FrameLayout
         android:layout_width="0dp"
@@ -43,6 +27,23 @@
             android:contentDescription="@string/widget_hide"
             android:padding="13dp"
             android:src="@drawable/ic_block"
+            android:tint="@color/widget_icon" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1">
+
+        <ImageView
+            android:id="@+id/btn_favorite"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="center"
+            android:background="@drawable/widget_btn_bg"
+            android:contentDescription="@string/widget_favorite"
+            android:padding="13dp"
+            android:src="@drawable/ic_favorite_border"
             android:tint="@color/widget_icon" />
     </FrameLayout>
 
