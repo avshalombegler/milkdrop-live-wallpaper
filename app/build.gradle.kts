@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -12,7 +13,7 @@ android {
         minSdk = 29
         targetSdk = 34
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.7.1-quality"
+        versionName = "0.8-ui"
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -26,6 +27,7 @@ android {
 
     buildFeatures {
         prefab = true
+        compose = true
     }
 
     externalNativeBuild {
@@ -69,4 +71,10 @@ android {
 
 dependencies {
     implementation("net.protyposis.projectm-unofficial:projectm-android:4.1.8")
+
+    implementation(platform("androidx.compose:compose-bom:2025.04.01"))
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.activity:activity-compose:1.10.1")
 }

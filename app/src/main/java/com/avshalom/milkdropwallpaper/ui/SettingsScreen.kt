@@ -1,0 +1,122 @@
+package com.avshalom.milkdropwallpaper.ui
+
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.avshalom.milkdropwallpaper.AppActions
+import com.avshalom.milkdropwallpaper.DiagnosticsActivity
+import com.avshalom.milkdropwallpaper.NextPresetWidget
+import com.avshalom.milkdropwallpaper.Prefs
+import com.avshalom.milkdropwallpaper.PresetRowWidget
+import com.avshalom.milkdropwallpaper.R
+import com.avshalom.milkdropwallpaper.WallpaperCommands
+
+@Composable
+fun SettingsScreen() {
+    val ctx = LocalContext.current
+    var fps by remember { mutableIntStateOf(Prefs.fps(ctx)) }
+    var skipDark by remember { mutableStateOf(Prefs.autoSkipDark(ctx)) }
+    var lock by remember { mutableStateOf(Prefs.animateOnLockScreen(ctx)) }
+    var saver by remember { mutableStateOf(Prefs.pauseInBatterySaver(ctx)) }
+    var hot by remember { mutableStateOf(Prefs.pauseWhenHot(ctx)) }
+    var lowBattery by remember { mutableIntStateOf(Prefs.lowBatteryPercent(ctx)) }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        SectionCard(stringResource(R.string.settings_visual)) {
+            ChoiceRow(stringResource(R.string.settings_fps), listOf("30 fps" to 30, "60 fps" to 60), fps) {
+                fps = it
+                Prefs.setFps(ctx, it)
+                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
+            }
+            Text(
+                stringResource(R.string.settings_fps_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            SwitchRow(stringResource(R.string.settings_skip_dark), stringResource(R.string.settings_skip_dark_sub), skipDark) {
+                skipDark = it
+                Prefs.setAutoSkipDark(ctx, it)
+                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
+            }
+        }
+
+        // The wallpaper listens to these preferences itself.
+        SectionCard(stringResource(R.string.settings_battery)) {
+            SwitchRow(stringResource(R.string.settings_lock), null, lock) {
+                lock = it
+                Prefs.setAnimateOnLockScreen(ctx, it)
+            }
+            SwitchRow(stringResource(R.string.settings_saver), null, saver) {
+                saver = it
+                Prefs.setPauseInBatterySaver(ctx, it)
+            }
+            SwitchRow(stringResource(R.string.settings_hot), stringResource(R.string.settings_hot_sub), hot) {
+                hot = it
+                Prefs.setPauseWhenHot(ctx, it)
+            }
+            ChoiceRow(
+                stringResource(R.string.settings_low_battery),
+                listOf(stringResource(R.string.never) to 0, "15%" to 15, "20%" to 20, "30%" to 30),
+                lowBattery,
+            ) {
+                lowBattery = it
+                Prefs.setLowBatteryPercent(ctx, it)
+            }
+        }
+
+        SectionCard(stringResource(R.string.settings_shortcuts)) {
+            if (AppActions.canPinWidgets(ctx)) {
+                NavRow(stringResource(R.string.settings_add_small_widget)) {
+                    AppActions.pinWidget(ctx, NextPresetWidget::class.java)
+                }
+                NavRow(stringResource(R.string.settings_add_row_widget)) {
+                    AppActions.pinWidget(ctx, PresetRowWidget::class.java)
+                }
+            } else {
+                Text(stringResource(R.string.settings_widgets_manual), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (AppActions.canAddTile()) {
+                NavRow(stringResource(R.string.settings_add_tile)) { AppActions.addTile(ctx) }
+            }
+        }
+
+        SectionCard(stringResource(R.string.settings_wallpaper)) {
+            NavRow(stringResource(R.string.action_set_wallpaper)) { AppActions.openWallpaperPicker(ctx) }
+            NavRow(stringResource(R.string.perm_notif)) { AppActions.openNotificationAccess(ctx) }
+        }
+
+        SectionCard(stringResource(R.string.settings_advanced)) {
+            NavRow(stringResource(R.string.settings_diagnostics), stringResource(R.string.settings_diagnostics_sub)) {
+                ctx.startActivity(Intent(ctx, DiagnosticsActivity::class.java))
+            }
+            Text(
+                stringResource(R.string.settings_version, AppActions.versionName(ctx)),
+                Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}

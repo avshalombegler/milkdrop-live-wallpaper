@@ -203,6 +203,8 @@ class GlRenderer(
             if (freezeTex != 0) GLES30.glDeleteTextures(1, intArrayOf(freezeTex), 0)
             if (blitProgram != 0) GLES30.glDeleteProgram(blitProgram)
             if (blitVao != 0) GLES30.glDeleteVertexArrays(1, intArrayOf(blitVao), 0)
+            if (thumbFbo != 0) GLES30.glDeleteFramebuffers(1, intArrayOf(thumbFbo), 0)
+            if (thumbTex != 0) GLES30.glDeleteTextures(1, intArrayOf(thumbTex), 0)
             destroyWindowSurface()
             if (display != EGL14.EGL_NO_DISPLAY) {
                 EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
@@ -214,6 +216,7 @@ class GlRenderer(
             context = EGL14.EGL_NO_CONTEXT
         }
         thread.quitSafely()
+        thumbExecutor.shutdown()
     }
 
     // ---------------- GL thread ----------------
@@ -290,18 +293,24 @@ class GlRenderer(
         swap()
     }
 
-    /** Shows the frozen image: the saved copy if it fits, otherwise one freshly rendered frame. */
+    /**
+     * Shows the frozen image: the saved copy if it fits, otherwise one freshly rendered frame.
+     * While invisible (app in front) a new frozen frame is still prepared — copied to the
+     * freeze texture and the app's thumbnail — but not swapped to the screen.
+     */
     private fun presentFrozen() {
-        if (live || !visible || windowSurface == EGL14.EGL_NO_SURFACE || pm == 0L) return
-        if (freezeValid && freezeW == width && freezeH == height) {
-            drawFreezeTexture()
+        if (live || windowSurface == EGL14.EGL_NO_SURFACE || pm == 0L) return
+        val haveCopy = freezeValid && freezeW == width && freezeH == height
+        if (!visible && haveCopy) return
+        if (haveCopy) {
+            drawFreezeTexture(0, width, height)
         } else {
             // A freshly loaded preset starts almost black (MilkDrop builds the image through
             // feedback), so let it run ~1 s off-screen before taking the frozen frame.
             repeat(WARMUP_FRAMES) { renderProjectM(copyToFreeze = false) }
             renderProjectM(copyToFreeze = true)
         }
-        swap()
+        if (visible) swap()
         publishPreset()
     }
 
@@ -340,17 +349,71 @@ class GlRenderer(
         GLES30.glCopyTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
         freezeValid = true
+        captureThumbnail()
     }
 
-    private fun drawFreezeTexture() {
+    private var thumbFbo = 0
+    private var thumbTex = 0
+    private var thumbW = 0
+    private var thumbH = 0
+    private val thumbExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    /** Saves a small copy of the frozen frame for the app's Home card. */
+    private fun captureThumbnail() {
+        val tw = (width / 4).coerceAtLeast(1)
+        val th = (height / 4).coerceAtLeast(1)
+        if (thumbFbo == 0 || tw != thumbW || th != thumbH) {
+            if (thumbFbo == 0) {
+                val ids = IntArray(1)
+                GLES30.glGenFramebuffers(1, ids, 0); thumbFbo = ids[0]
+                GLES30.glGenTextures(1, ids, 0); thumbTex = ids[0]
+            }
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, thumbTex)
+            GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA, tw, th, 0,
+                GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, thumbFbo)
+            GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0,
+                GLES30.GL_TEXTURE_2D, thumbTex, 0)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+            thumbW = tw
+            thumbH = th
+        }
+        drawFreezeTexture(thumbFbo, tw, th)
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, thumbFbo)
+        val buf = java.nio.ByteBuffer.allocateDirect(tw * th * 4)
+        GLES30.glReadPixels(0, 0, tw, th, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, buf)
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+        GLES30.glViewport(0, 0, width, height)
+        val file = WallpaperStatus.thumbnailFile(ctx)
+        thumbExecutor.execute {
+            try {
+                buf.rewind()
+                val raw = android.graphics.Bitmap.createBitmap(tw, th, android.graphics.Bitmap.Config.ARGB_8888)
+                raw.copyPixelsFromBuffer(buf)
+                // GL rows are bottom-up.
+                val m = android.graphics.Matrix().apply { preScale(1f, -1f) }
+                val bmp = android.graphics.Bitmap.createBitmap(raw, 0, 0, tw, th, m, false)
+                val tmp = java.io.File(file.path + ".tmp")
+                tmp.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
+                tmp.renameTo(file)
+                WallpaperStatus.thumbnailVersion++
+            } catch (t: Throwable) {
+                Log.w(TAG, "thumbnail: $t")
+            }
+        }
+    }
+
+    private fun drawFreezeTexture(fbo: Int, vw: Int, vh: Int) {
         if (blitProgram == 0) {
             blitProgram = buildProgram(BLIT_VS, BLIT_FS)
             val v = IntArray(1)
             GLES30.glGenVertexArrays(1, v, 0)
             blitVao = v[0]
         }
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
-        GLES30.glViewport(0, 0, width, height)
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
+        GLES30.glViewport(0, 0, vw, vh)
         GLES30.glDisable(GLES30.GL_BLEND)
         GLES30.glDisable(GLES30.GL_DEPTH_TEST)
         GLES30.glDisable(GLES30.GL_SCISSOR_TEST)

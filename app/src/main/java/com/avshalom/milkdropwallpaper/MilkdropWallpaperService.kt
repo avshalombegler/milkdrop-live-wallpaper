@@ -50,6 +50,8 @@ class MilkdropWallpaperService : WallpaperService() {
                 this@MilkdropWallpaperService,
                 onChange = { d ->
                     playing = d.playing
+                    WallpaperStatus.playing = d.playing
+                    WallpaperStatus.playingPackage = if (d.playing) d.source.substringBefore(',').trim() else null
                     WallpaperStatus.source = "${d.source} [${d.method}]"
                     applyState()
                 },

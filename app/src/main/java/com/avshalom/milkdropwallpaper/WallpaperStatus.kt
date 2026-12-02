@@ -29,7 +29,15 @@ object WallpaperStatus {
     @Volatile var source = "-"
     @Volatile var lastError: String? = null
     @Volatile var pauseReason: String? = null
+    /** An allowed app is playing right now. */
+    @Volatile var playing = false
+    @Volatile var playingPackage: String? = null
     @Volatile var darkSkips = 0
+
+    /** Bumped each time a new frozen-frame thumbnail is written. */
+    @Volatile var thumbnailVersion = 0
+
+    fun thumbnailFile(ctx: android.content.Context) = java.io.File(ctx.cacheDir, "frozen_frame.jpg")
 
     fun summary(): String =
         "Engine running: $engineRunning\n" +
