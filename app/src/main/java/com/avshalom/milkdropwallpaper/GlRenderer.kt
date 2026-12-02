@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
 import android.util.Log
+import android.view.Choreographer
 import android.view.Surface
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -60,14 +61,25 @@ class GlRenderer(
     private val wave = ByteArray(1024)
     private var lastWaveSeq = -1L
 
-    private var frameScheduled = false
+    private var loopRunning = false
+    private var choreographer: Choreographer? = null
+    private var lastRenderNs = 0L
     private var frames = 0
     private var fpsWindowStart = 0L
     private var lastPresetPoll = 0L
     private var lastPublishedPreset = ""
     private val main = Handler(android.os.Looper.getMainLooper())
 
-    private val frameRunnable = Runnable { onFrame() }
+    private val frameCallback = Choreographer.FrameCallback { t -> onVsync(t) }
+
+    // Settings (GL thread)
+    private var targetFps = 30
+    private var thermalCap = false   // phone is warm: cap at 30 fps
+    private var autoSkipDark = true
+    private var darkChecks = 0
+    private var presetStartedAt = 0L
+    private var lastDarkCheck = 0L
+    private val pixel = java.nio.ByteBuffer.allocateDirect(4)
 
     // ---------------- public API (any thread) ----------------
 
@@ -94,24 +106,22 @@ class GlRenderer(
             pmWidth = w
             pmHeight = h
         }
-        if (live) schedule(0) else presentFrozen()
+        if (live) startLoop() else presentFrozen()
     }
 
     /** Blocks until the GL thread no longer uses the surface (required by SurfaceHolder). */
     fun surfaceDestroyed() = runOnGlAndWait {
-        gl.removeCallbacks(frameRunnable)
-        frameScheduled = false
+        stopLoop()
         destroyWindowSurface()
     }
 
     fun setVisible(v: Boolean) = gl.post {
         visible = v
         if (!v) {
-            gl.removeCallbacks(frameRunnable)
-            frameScheduled = false
+            stopLoop()
             return@post
         }
-        if (live) schedule(0) else presentFrozen()
+        if (live) startLoop() else presentFrozen()
     }
 
     fun setLive(l: Boolean) = gl.post {
@@ -119,10 +129,9 @@ class GlRenderer(
         live = l
         if (l) {
             WallpaperStatus.state = "LIVE"
-            schedule(0)
+            startLoop()
         } else {
-            gl.removeCallbacks(frameRunnable)
-            frameScheduled = false
+            stopLoop()
             WallpaperStatus.state = "FROZEN"
             WallpaperStatus.fps = 0
             freezeNow()
@@ -142,9 +151,23 @@ class GlRenderer(
         afterPresetSwitch()
     }
 
+    /** Re-reads fps, preset duration, beat sensitivity and auto-skip from the settings. */
+    fun applySettings() = gl.post { applySettingsNow() }
+
+    /** Thermal hint from the power policy: when warm, cap at 30 fps. */
+    fun setThermalCap(cap: Boolean) = gl.post { thermalCap = cap }
+
+    private fun applySettingsNow() {
+        targetFps = Prefs.fps(ctx)
+        autoSkipDark = Prefs.autoSkipDark(ctx)
+        if (pm == 0L) return
+        ProjectMNative.setFps(pm, targetFps)
+        ProjectMNative.setPresetDuration(pm, Prefs.presetDurationSec(ctx).toDouble())
+        ProjectMNative.setBeatSensitivity(pm, Prefs.beatSensitivity(ctx))
+    }
+
     fun reloadPresets() = gl.post {
         if (pm == 0L) return@post
-        ProjectMNative.setPresetDuration(pm, Prefs.presetDurationSec(ctx).toDouble())
         WallpaperStatus.presetCount = ProjectMNative.setPresets(pm, PresetLibrary.playableFiles(ctx), !live)
         afterPresetSwitch()
     }
@@ -164,13 +187,15 @@ class GlRenderer(
         WallpaperStatus.currentPreset = p
         if (p != lastPublishedPreset) {
             lastPublishedPreset = p
+            presetStartedAt = SystemClock.elapsedRealtime()
+            darkChecks = 0
             main.post { onPresetChanged(p) }
         }
     }
 
     fun release() {
         runOnGlAndWait {
-            gl.removeCallbacks(frameRunnable)
+            stopLoop()
             if (pm != 0L) {
                 ProjectMNative.destroy(pm)
                 pm = 0L
@@ -193,27 +218,70 @@ class GlRenderer(
 
     // ---------------- GL thread ----------------
 
-    private fun schedule(delayMs: Long) {
-        if (frameScheduled) return
-        frameScheduled = true
-        gl.postDelayed(frameRunnable, delayMs)
+    private fun startLoop() {
+        if (loopRunning) return
+        loopRunning = true
+        val c = choreographer ?: Choreographer.getInstance().also { choreographer = it }
+        c.postFrameCallback(frameCallback)
     }
 
-    private fun onFrame() {
-        frameScheduled = false
-        if (!live || !visible || windowSurface == EGL14.EGL_NO_SURFACE || pm == 0L) return
-        val start = SystemClock.elapsedRealtime()
+    private fun stopLoop() {
+        loopRunning = false
+        choreographer?.removeFrameCallback(frameCallback)
+    }
 
-        renderProjectM(copyToFreeze = false)
-        swap()
-        countFps(start)
-        if (start - lastPresetPoll > 1000) {
-            lastPresetPoll = start
+    /** Runs on every display vsync while live; renders at the chosen fps (30 or 60). */
+    private fun onVsync(frameTimeNanos: Long) {
+        if (!loopRunning) return
+        if (!live || !visible || windowSurface == EGL14.EGL_NO_SURFACE || pm == 0L) {
+            loopRunning = false
+            return
+        }
+        val fps = if (thermalCap) minOf(targetFps, 30) else targetFps
+        val interval = 1_000_000_000L / fps
+        // 2 ms slack so a 120 Hz / 60 Hz display does not skip an extra vsync.
+        if (frameTimeNanos - lastRenderNs >= interval - 2_000_000L) {
+            lastRenderNs = frameTimeNanos
+            val now = SystemClock.elapsedRealtime()
+            renderProjectM(copyToFreeze = false)
+            if (autoSkipDark) checkDark(now)
+            swap()
+            countFps(now)
+            if (now - lastPresetPoll > 1000) {
+                lastPresetPoll = now
+                publishPreset()
+            }
+        }
+        choreographer?.postFrameCallback(frameCallback)
+    }
+
+    /**
+     * Once a second, samples 5 pixels of the rendered frame. If the preset stays (almost)
+     * completely black for 6 s after its first 4 s, it is skipped.
+     */
+    private fun checkDark(now: Long) {
+        if (now - lastDarkCheck < 1000 || now - presetStartedAt < 4000) return
+        lastDarkCheck = now
+        GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, 0)
+        var maxLuma = 0
+        val points = arrayOf(0.5f to 0.5f, 0.25f to 0.25f, 0.75f to 0.25f, 0.25f to 0.75f, 0.75f to 0.75f)
+        for ((fx, fy) in points) {
+            pixel.clear()
+            GLES30.glReadPixels((width * fx).toInt(), (height * fy).toInt(), 1, 1,
+                GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixel)
+            val r = pixel.get(0).toInt() and 0xFF
+            val g = pixel.get(1).toInt() and 0xFF
+            val b = pixel.get(2).toInt() and 0xFF
+            maxLuma = maxOf(maxLuma, maxOf(r, g, b))
+        }
+        darkChecks = if (maxLuma < DARK_THRESHOLD) darkChecks + 1 else 0
+        if (darkChecks >= DARK_CHECKS_TO_SKIP) {
+            darkChecks = 0
+            Log.i(TAG, "Skipping dark preset: " + WallpaperStatus.currentPreset)
+            WallpaperStatus.darkSkips++
+            ProjectMNative.nextPreset(pm, false)
             publishPreset()
         }
-
-        val spent = SystemClock.elapsedRealtime() - start
-        schedule((FRAME_MS - spent).coerceAtLeast(1))
     }
 
     private fun freezeNow() {
@@ -318,6 +386,7 @@ class GlRenderer(
         }
         pmWidth = width
         pmHeight = height
+        applySettingsNow()
         WallpaperStatus.presetCount = ProjectMNative.presetCount(pm)
         WallpaperStatus.state = if (live) "LIVE" else "FROZEN"
     }
@@ -437,7 +506,8 @@ class GlRenderer(
 
     companion object {
         private const val TAG = "GlRenderer"
-        private const val FRAME_MS = 33L
+        private const val DARK_THRESHOLD = 10        // max channel value 0..255
+        private const val DARK_CHECKS_TO_SKIP = 6     // seconds
         private const val SOFT_CUT_SECONDS = 3.0
         private const val WARMUP_FRAMES = 30
 

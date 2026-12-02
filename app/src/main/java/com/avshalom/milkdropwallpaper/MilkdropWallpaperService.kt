@@ -19,6 +19,8 @@ class MilkdropWallpaperService : WallpaperService() {
         private val probe = AudioProbe()
         private lateinit var renderer: GlRenderer
         private lateinit var watcher: PlaybackWatcher
+        private lateinit var policy: PowerPolicy
+        private var pauseReason: String? = null
         private var visibleNow = false
         private var playing = false
 
@@ -27,6 +29,7 @@ class MilkdropWallpaperService : WallpaperService() {
                 WallpaperCommands.Cmd.NEXT_PRESET -> renderer.nextPreset()
                 WallpaperCommands.Cmd.HIDE_CURRENT -> renderer.hideCurrent()
                 WallpaperCommands.Cmd.RELOAD_PRESETS -> renderer.reloadPresets()
+                WallpaperCommands.Cmd.APPLY_SETTINGS -> renderer.applySettings()
             }
         }
 
@@ -37,6 +40,12 @@ class MilkdropWallpaperService : WallpaperService() {
                 WidgetUpdater.updateAll(this@MilkdropWallpaperService)
             }
             WallpaperCommands.register(commandListener)
+            policy = PowerPolicy(this@MilkdropWallpaperService) { reason, warm ->
+                pauseReason = reason
+                WallpaperStatus.pauseReason = reason
+                renderer.setThermalCap(warm)
+                applyState()
+            }
             watcher = PlaybackWatcher(
                 this@MilkdropWallpaperService,
                 onChange = { d ->
@@ -69,7 +78,14 @@ class MilkdropWallpaperService : WallpaperService() {
         override fun onVisibilityChanged(visible: Boolean) {
             visibleNow = visible
             renderer.setVisible(visible)
-            if (visible) watcher.start() else watcher.stop()
+            if (visible) {
+                watcher.start()
+                policy.start()
+                policy.evaluate()
+            } else {
+                watcher.stop()
+                policy.stop()
+            }
             applyState()
         }
 
@@ -77,6 +93,7 @@ class MilkdropWallpaperService : WallpaperService() {
         override fun onDestroy() {
             WallpaperCommands.unregister(commandListener)
             watcher.stop()
+            policy.stop()
             probe.stop()
             renderer.release()
             WallpaperStatus.engineStopped()
@@ -86,7 +103,7 @@ class MilkdropWallpaperService : WallpaperService() {
 
         /** Visualizer runs only while visible AND playing; otherwise everything is idle. */
         private fun applyState() {
-            val live = visibleNow && playing
+            val live = visibleNow && playing && pauseReason == null
             if (live) {
                 if (!probe.running && hasMic()) probe.start()
                 if (!probe.running) WallpaperStatus.lastError = "Visualizer: ${probe.lastError ?: "mic permission missing"}"

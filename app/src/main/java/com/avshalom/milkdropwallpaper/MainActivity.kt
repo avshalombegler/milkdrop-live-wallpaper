@@ -184,7 +184,7 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _, checkedId ->
                 val sec = durations.getOrNull(checkedId - 1000) ?: return@setOnCheckedChangeListener
                 Prefs.setPresetDurationSec(this@MainActivity, sec)
-                applyPresetSettings()
+                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
             }
         })
 
@@ -192,7 +192,72 @@ class MainActivity : Activity() {
         categoriesBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(categoriesBox)
         refreshSettings()
+
+        // ----- visual quality
+        root.addView(header("Visual quality"))
+        root.addView(label("Frame rate (60 fps uses roughly twice the GPU power)"))
+        root.addView(radioRow(listOf("30 fps" to 30, "60 fps" to 60), Prefs.fps(this)) {
+            Prefs.setFps(this, it)
+            WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
+        })
+        root.addView(label("Beat sensitivity"))
+        val sens = listOf("Low" to 50, "Normal" to 100, "High" to 150, "Max" to 200)
+        root.addView(radioRow(sens, (Prefs.beatSensitivity(this) * 100).toInt()) {
+            Prefs.setBeatSensitivity(this, it / 100f)
+            WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
+        })
+        root.addView(switchRow("Skip presets that stay black", Prefs.autoSkipDark(this)) {
+            Prefs.setAutoSkipDark(this, it)
+            WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
+        })
+
+        // ----- battery & behavior (the wallpaper listens to these settings by itself)
+        root.addView(header("Battery & behavior"))
+        root.addView(switchRow("Animate on the lock screen", Prefs.animateOnLockScreen(this)) {
+            Prefs.setAnimateOnLockScreen(this, it)
+        })
+        root.addView(switchRow("Freeze in battery saver mode", Prefs.pauseInBatterySaver(this)) {
+            Prefs.setPauseInBatterySaver(this, it)
+        })
+        root.addView(switchRow(
+            "Protect from heat (30 fps when warm, freeze when hot)", Prefs.pauseWhenHot(this),
+        ) { Prefs.setPauseWhenHot(this, it) })
+        root.addView(label("Freeze when battery is below (not while charging)"))
+        root.addView(radioRow(listOf("Never" to 0, "15%" to 15, "20%" to 20, "30%" to 30), Prefs.lowBatteryPercent(this)) {
+            Prefs.setLowBatteryPercent(this, it)
+        })
     }
+
+    private fun label(t: String) = TextView(this).apply {
+        text = t
+        textSize = 14f
+        setPadding(0, dp(8), 0, 0)
+    }
+
+    private fun switchRow(t: String, checked: Boolean, onChange: (Boolean) -> Unit) = Switch(this).apply {
+        text = t
+        isChecked = checked
+        setPadding(0, dp(6), 0, dp(6))
+        setOnCheckedChangeListener { _, on -> onChange(on) }
+    }
+
+    private var nextRadioId = 2000
+
+    private fun radioRow(options: List<Pair<String, Int>>, current: Int, onChange: (Int) -> Unit) =
+        android.widget.RadioGroup(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            val ids = HashMap<Int, Int>()
+            for ((text, value) in options) {
+                val rid = nextRadioId++
+                ids[rid] = value
+                addView(android.widget.RadioButton(this@MainActivity).apply {
+                    id = rid
+                    this.text = text
+                    isChecked = value == current
+                })
+            }
+            setOnCheckedChangeListener { _, checkedId -> ids[checkedId]?.let(onChange) }
+        }
 
     private fun refreshSettings() {
         val favCount = PresetLibrary.favorites(this).size

@@ -112,6 +112,20 @@ Java_com_avshalom_milkdropwallpaper_ProjectMNative_setPresetDuration(JNIEnv*, jc
 }
 
 JNIEXPORT void JNICALL
+Java_com_avshalom_milkdropwallpaper_ProjectMNative_setFps(JNIEnv*, jclass, jlong ptr, jint fps) {
+    Instance* inst = from(ptr);
+    if (inst == nullptr) return;
+    projectm_set_fps(inst->pm, fps);
+}
+
+JNIEXPORT void JNICALL
+Java_com_avshalom_milkdropwallpaper_ProjectMNative_setBeatSensitivity(JNIEnv*, jclass, jlong ptr, jfloat value) {
+    Instance* inst = from(ptr);
+    if (inst == nullptr) return;
+    projectm_set_beat_sensitivity(inst->pm, value);
+}
+
+JNIEXPORT void JNICALL
 Java_com_avshalom_milkdropwallpaper_ProjectMNative_destroy(JNIEnv*, jclass, jlong ptr) {
     Instance* inst = from(ptr);
     if (inst == nullptr) return;

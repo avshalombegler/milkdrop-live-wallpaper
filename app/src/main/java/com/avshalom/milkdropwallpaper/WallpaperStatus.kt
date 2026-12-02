@@ -28,6 +28,8 @@ object WallpaperStatus {
     @Volatile var fps = 0
     @Volatile var source = "-"
     @Volatile var lastError: String? = null
+    @Volatile var pauseReason: String? = null
+    @Volatile var darkSkips = 0
 
     fun summary(): String =
         "Engine running: $engineRunning\n" +
@@ -38,5 +40,7 @@ object WallpaperStatus {
             "Current preset: ${currentPreset.substringAfterLast('/')}\n" +
             "FPS:            $fps\n" +
             "Playing source: $source\n" +
+            "Paused by:      ${pauseReason ?: "-"}\n" +
+            "Dark skips:     $darkSkips\n" +
             "Last error:     ${lastError ?: "-"}"
 }

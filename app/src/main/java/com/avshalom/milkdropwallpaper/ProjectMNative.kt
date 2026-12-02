@@ -16,6 +16,8 @@ object ProjectMNative {
     ): Long
 
     @JvmStatic external fun setPresets(handle: Long, presetFiles: Array<String>, hardCut: Boolean): Int
+    @JvmStatic external fun setFps(handle: Long, fps: Int)
+    @JvmStatic external fun setBeatSensitivity(handle: Long, value: Float)
     @JvmStatic external fun setPresetDuration(handle: Long, seconds: Double)
     @JvmStatic external fun removeCurrent(handle: Long, hardCut: Boolean)
     @JvmStatic external fun destroy(handle: Long)
