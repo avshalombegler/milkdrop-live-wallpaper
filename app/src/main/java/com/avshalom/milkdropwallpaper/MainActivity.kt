@@ -200,12 +200,6 @@ class MainActivity : Activity() {
             Prefs.setFps(this, it)
             WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
         })
-        root.addView(label("Beat sensitivity"))
-        val sens = listOf("Low" to 50, "Normal" to 100, "High" to 150, "Max" to 200)
-        root.addView(radioRow(sens, (Prefs.beatSensitivity(this) * 100).toInt()) {
-            Prefs.setBeatSensitivity(this, it / 100f)
-            WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
-        })
         root.addView(switchRow("Skip presets that stay black", Prefs.autoSkipDark(this)) {
             Prefs.setAutoSkipDark(this, it)
             WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)

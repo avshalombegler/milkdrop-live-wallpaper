@@ -61,8 +61,8 @@ object Prefs {
     fun fps(ctx: Context): Int = sp(ctx).getInt("fps", 30)
     fun setFps(ctx: Context, v: Int) = sp(ctx).edit().putInt("fps", v).apply()
 
-    fun beatSensitivity(ctx: Context): Float = sp(ctx).getFloat("beat_sensitivity", 1.0f)
-    fun setBeatSensitivity(ctx: Context, v: Float) = sp(ctx).edit().putFloat("beat_sensitivity", v).apply()
+    /** Fixed at projectM's default; the setting was removed (no visible benefit). */
+    fun beatSensitivity(@Suppress("UNUSED_PARAMETER") ctx: Context): Float = 1.0f
 
     fun autoSkipDark(ctx: Context): Boolean = sp(ctx).getBoolean("auto_skip_dark", true)
     fun setAutoSkipDark(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("auto_skip_dark", v).apply()
