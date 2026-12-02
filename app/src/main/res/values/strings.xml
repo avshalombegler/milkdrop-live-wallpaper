@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MilkDrop Wallpaper Probe</string>
+    <string name="wallpaper_name">Audio Probe Wallpaper</string>
+    <string name="wallpaper_description">Test wallpaper: spectrum bars from the system output mix, frozen when nothing is playing.</string>
+</resources>
