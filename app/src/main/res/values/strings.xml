@@ -8,13 +8,10 @@
     <string name="widget_next_label">Next preset</string>
     <string name="widget_next_desc">Switch the MilkDrop wallpaper to the next preset</string>
     <string name="widget_row_label">MilkDrop preset controls</string>
-    <string name="widget_row_desc">Current preset with next, favorite and never-show buttons</string>
+    <string name="widget_row_desc">Favorite, never show and next preset buttons</string>
     <string name="widget_favorite">Favorite</string>
     <string name="widget_hide">Never show this preset</string>
     <string name="widget_inactive">MilkDrop wallpaper is not active</string>
     <string name="tile_label">Next preset</string>
     <string name="toast_inactive">MilkDrop wallpaper is not active</string>
-    <string name="toast_favorite_on">Added to favorites</string>
-    <string name="toast_favorite_off">Removed from favorites</string>
-    <string name="toast_hidden">This preset will not be shown again</string>
 </resources>

@@ -16,7 +16,7 @@ class NextPresetWidget : AppWidgetProvider() {
     }
 }
 
-/** 4x1: current preset name + next / favorite / never show. */
+/** Button row (3x1 and wider): favorite / never show / next. */
 class PresetRowWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
         mgr.updateAppWidget(ids, WidgetUpdater.rowViews(ctx))
@@ -36,14 +36,13 @@ class WidgetActionReceiver : BroadcastReceiver() {
         when (intent.action) {
             ACTION_NEXT -> WallpaperCommands.send(WallpaperCommands.Cmd.NEXT_PRESET)
             ACTION_FAVORITE -> {
-                val fav = PresetLibrary.toggleFavorite(ctx, current)
-                toast(ctx, if (fav) R.string.toast_favorite_on else R.string.toast_favorite_off)
+                // The filled / empty heart is the feedback; no toast.
+                PresetLibrary.toggleFavorite(ctx, current)
                 WidgetUpdater.updateAll(ctx)
             }
             ACTION_HIDE -> {
                 PresetLibrary.hide(ctx, current)
                 WallpaperCommands.send(WallpaperCommands.Cmd.HIDE_CURRENT)
-                toast(ctx, R.string.toast_hidden)
             }
         }
     }
