@@ -79,6 +79,8 @@ class DiagnosticsActivity : Activity() {
             setPadding(dp(16), dp(12), dp(16), dp(24))
         }
 
+        buildIconPicker(root)
+
         root.addView(header("1. Permissions"))
         permText = body()
         root.addView(permText)
@@ -139,6 +141,48 @@ class DiagnosticsActivity : Activity() {
         root.addView(button("Copy report to clipboard") { copyReport() })
 
         return ScrollView(this).apply { addView(root) }
+    }
+
+    // ---------- app icon ----------
+
+    private fun buildIconPicker(root: LinearLayout) {
+        root.addView(header(getString(R.string.icon_title)))
+        root.addView(TextView(this).apply {
+            text = getString(R.string.icon_note)
+            textSize = 13f
+        })
+        val rows = mutableListOf<Pair<AppIcons.Option, android.widget.RadioButton>>()
+        val current = AppIcons.current(this)
+        for (o in AppIcons.options) {
+            val radio = android.widget.RadioButton(this).apply {
+                text = getString(o.label)
+                textSize = 16f
+                isChecked = o == current
+                isClickable = false
+                isFocusable = false
+            }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(0, dp(6), 0, dp(6))
+                addView(android.widget.ImageView(this@DiagnosticsActivity).apply {
+                    setImageResource(o.preview)
+                }, LinearLayout.LayoutParams(dp(48), dp(48)))
+                addView(radio, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    marginStart = dp(16)
+                })
+                isClickable = true
+                setOnClickListener {
+                    if (AppIcons.current(this@DiagnosticsActivity) == o) return@setOnClickListener
+                    AppIcons.select(this@DiagnosticsActivity, o)
+                    rows.forEach { (opt, rb) -> rb.isChecked = opt == o }
+                    addLog("App icon -> ${o.alias}")
+                    android.widget.Toast.makeText(this@DiagnosticsActivity, R.string.icon_changed, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+            rows.add(o to radio)
+            root.addView(row)
+        }
     }
 
     private fun header(t: String) = TextView(this).apply {

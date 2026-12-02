@@ -77,4 +77,12 @@
     <string name="settings_drop">Change preset on a drop</string>
     <string name="settings_drop_sub">Instant cut on a sudden loud beat, after at least half the preset duration</string>
     <string name="presets_duration_max">Maximum preset duration</string>
+    <string name="icon_title">App icon</string>
+    <string name="icon_note">The home screen may take a few seconds to show the new icon; you may need to place it on the home screen again.</string>
+    <string name="icon_changed">Icon changed</string>
+    <string name="icon_vortex">Vortex</string>
+    <string name="icon_kaleidoscope">Kaleidoscope</string>
+    <string name="icon_tunnel">Tunnel</string>
+    <string name="icon_rosette">Twisting rosette</string>
+    <string name="icon_squares">Neon squares</string>
 </resources>

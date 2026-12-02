@@ -18,6 +18,8 @@
 
     <application
         android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher_vortex"
+        android:roundIcon="@mipmap/ic_launcher_vortex"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.DarkActionBar">
@@ -25,12 +27,73 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/AppTheme">
+            android:theme="@style/AppTheme" />
+
+        <!-- One launcher entry per app icon; exactly one is enabled (AppIcons). -->
+        <activity-alias
+            android:name=".IconVortex"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_vortex"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconKaleidoscope"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_kaleidoscope"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconTunnel"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_tunnel"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconRosette"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_rosette"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconSquares"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_squares"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <activity
             android:name=".VisualizerActivity"
@@ -47,7 +110,9 @@
         <service
             android:name=".MediaListenerService"
             android:exported="true"
-            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_vortex"
+        android:roundIcon="@mipmap/ic_launcher_vortex"
+        android:label="@string/app_name"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

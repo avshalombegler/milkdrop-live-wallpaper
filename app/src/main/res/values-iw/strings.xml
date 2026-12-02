@@ -77,4 +77,12 @@
     <string name="settings_drop">החלף פריסט בדרופ</string>
     <string name="settings_drop_sub">חיתוך מיידי בביט חזק ופתאומי, אחרי לפחות חצי ממשך הפריסט</string>
     <string name="presets_duration_max">משך פריסט מקסימלי</string>
+    <string name="icon_title">אייקון האפליקציה</string>
+    <string name="icon_note">ייתכן שיעברו כמה שניות עד שמסך הבית יציג את האייקון החדש, ושיהיה צריך להניח אותו שוב במסך הבית.</string>
+    <string name="icon_changed">האייקון הוחלף</string>
+    <string name="icon_vortex">מערבולת</string>
+    <string name="icon_kaleidoscope">קליידוסקופ</string>
+    <string name="icon_tunnel">מנהרה</string>
+    <string name="icon_rosette">רוזטה מסתובבת</string>
+    <string name="icon_squares">ריבועים ניאון</string>
 </resources>
