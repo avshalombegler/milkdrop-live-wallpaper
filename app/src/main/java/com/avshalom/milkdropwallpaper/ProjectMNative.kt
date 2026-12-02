@@ -7,7 +7,7 @@ object ProjectMNative {
     }
 
     @JvmStatic external fun create(
-        presetDir: String,
+        presetFiles: Array<String>,
         textureDir: String,
         width: Int,
         height: Int,
@@ -15,6 +15,8 @@ object ProjectMNative {
         softCutSeconds: Double,
     ): Long
 
+    @JvmStatic external fun setPresets(handle: Long, presetFiles: Array<String>, hardCut: Boolean): Int
+    @JvmStatic external fun removeCurrent(handle: Long, hardCut: Boolean)
     @JvmStatic external fun destroy(handle: Long)
     @JvmStatic external fun resize(handle: Long, width: Int, height: Int)
     @JvmStatic external fun addPcmU8Mono(handle: Long, samples: ByteArray, count: Int)

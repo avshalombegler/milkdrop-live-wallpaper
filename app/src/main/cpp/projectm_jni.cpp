@@ -35,9 +35,26 @@ std::string toString(JNIEnv* env, jstring s) {
 
 extern "C" {
 
+// Replaces the playlist content with the given preset files and starts a random one.
+static uint32_t loadPresets(JNIEnv* env, Instance* inst, jobjectArray files, bool hardCut) {
+    if (inst->playlist == nullptr) return 0;
+    projectm_playlist_clear(inst->playlist);
+    jsize n = files == nullptr ? 0 : env->GetArrayLength(files);
+    uint32_t added = 0;
+    for (jsize i = 0; i < n; i++) {
+        auto js = static_cast<jstring>(env->GetObjectArrayElement(files, i));
+        std::string path = toString(env, js);
+        env->DeleteLocalRef(js);
+        if (projectm_playlist_add_preset(inst->playlist, path.c_str(), false)) added++;
+    }
+    inst->presetCount = projectm_playlist_size(inst->playlist);
+    if (inst->presetCount > 0) projectm_playlist_play_next(inst->playlist, hardCut);
+    return inst->presetCount;
+}
+
 JNIEXPORT jlong JNICALL
 Java_com_avshalom_milkdropwallpaper_ProjectMNative_create(
-        JNIEnv* env, jclass, jstring presetDir, jstring textureDir,
+        JNIEnv* env, jclass, jobjectArray presetFiles, jstring textureDir,
         jint width, jint height, jdouble presetSeconds, jdouble softCutSeconds) {
     projectm_handle pm = projectm_create();
     if (pm == nullptr) {
@@ -60,16 +77,31 @@ Java_com_avshalom_milkdropwallpaper_ProjectMNative_create(
     inst->pm = pm;
     inst->playlist = projectm_playlist_create(pm);
     if (inst->playlist != nullptr) {
-        std::string presets = toString(env, presetDir);
-        inst->presetCount = projectm_playlist_add_path(inst->playlist, presets.c_str(), true, false);
         projectm_playlist_set_shuffle(inst->playlist, true);
         projectm_playlist_set_retry_count(inst->playlist, 10);
-        if (inst->presetCount > 0) {
-            projectm_playlist_play_next(inst->playlist, true);
-        }
+        loadPresets(env, inst, presetFiles, true);
     }
     LOGI("projectM created %dx%d, %u presets", width, height, inst->presetCount);
     return reinterpret_cast<jlong>(inst);
+}
+
+JNIEXPORT jint JNICALL
+Java_com_avshalom_milkdropwallpaper_ProjectMNative_setPresets(
+        JNIEnv* env, jclass, jlong ptr, jobjectArray presetFiles, jboolean hardCut) {
+    Instance* inst = from(ptr);
+    if (inst == nullptr) return 0;
+    return static_cast<jint>(loadPresets(env, inst, presetFiles, hardCut == JNI_TRUE));
+}
+
+// Removes the current preset from the playlist and switches to another one.
+JNIEXPORT void JNICALL
+Java_com_avshalom_milkdropwallpaper_ProjectMNative_removeCurrent(JNIEnv*, jclass, jlong ptr, jboolean hardCut) {
+    Instance* inst = from(ptr);
+    if (inst == nullptr || inst->playlist == nullptr || inst->presetCount == 0) return;
+    uint32_t pos = projectm_playlist_get_position(inst->playlist);
+    projectm_playlist_remove_preset(inst->playlist, pos);
+    inst->presetCount = projectm_playlist_size(inst->playlist);
+    if (inst->presetCount > 0) projectm_playlist_play_next(inst->playlist, hardCut == JNI_TRUE);
 }
 
 JNIEXPORT void JNICALL

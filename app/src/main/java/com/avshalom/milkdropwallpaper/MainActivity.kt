@@ -40,6 +40,7 @@ class MainActivity : Activity() {
     private lateinit var playbackText: TextView
     private lateinit var appsBox: LinearLayout
     private lateinit var wallpaperText: TextView
+    private lateinit var presetsText: TextView
     private lateinit var spectrum: SpectrumView
 
     private val log = ArrayDeque<String>()
@@ -111,7 +112,19 @@ class MainActivity : Activity() {
         root.addView(button("Set MilkDrop live wallpaper") { openWallpaperPicker(MilkdropWallpaperService::class.java) })
         wallpaperText = body()
         root.addView(wallpaperText)
-        root.addView(button("Next preset (applied on next playback)") { WallpaperStatus.nextPresetRequested.set(true) })
+        root.addView(button("Next preset") {
+            if (!WallpaperCommands.send(WallpaperCommands.Cmd.NEXT_PRESET)) addLog("Next preset: wallpaper not running")
+        })
+        presetsText = body()
+        root.addView(presetsText)
+        root.addView(button("Restore hidden presets") {
+            PresetLibrary.clearHidden(this@MainActivity)
+            WallpaperCommands.send(WallpaperCommands.Cmd.RELOAD_PRESETS)
+            addLog("Hidden presets restored")
+        })
+        root.addView(body().apply {
+            text = "Home-screen widgets: long-press the home screen > Widgets > MilkDrop Wallpaper."
+        })
 
         root.addView(header("Test bars wallpaper (stage 1)"))
         root.addView(Switch(this).apply {
@@ -217,6 +230,8 @@ class MainActivity : Activity() {
             "Media sessions:\n$sessionsText\n" +
             "Wallpaper decision: ${if (decision.playing) "LIVE" else "FROZEN"} (${decision.source}) [${decision.method}]"
         wallpaperText.text = WallpaperStatus.summary()
+        presetsText.text = "Favorites: ${PresetLibrary.favorites(this).size}   " +
+            "Hidden: ${PresetLibrary.hidden(this).size}"
     }
 
     private fun visualizerSummary(): String {
@@ -301,6 +316,7 @@ class MainActivity : Activity() {
         appendLine()
         appendLine("--- MilkDrop wallpaper ---")
         appendLine(WallpaperStatus.summary())
+        appendLine(presetsText.text)
         appendLine()
         appendLine("--- Allowlist ---")
         val blocked = Prefs.blocked(this@MainActivity)

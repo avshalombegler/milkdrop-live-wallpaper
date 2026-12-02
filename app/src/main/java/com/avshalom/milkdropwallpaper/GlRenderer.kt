@@ -25,7 +25,12 @@ import java.util.concurrent.TimeUnit
  *            runs. If the surface is recreated (unlock, rotation, ...), the copy is drawn
  *            again, so the frozen image never changes.
  */
-class GlRenderer(private val ctx: Context, private val probe: AudioProbe) {
+class GlRenderer(
+    private val ctx: Context,
+    private val probe: AudioProbe,
+    /** Called on the main thread with the absolute path of the newly shown preset. */
+    private val onPresetChanged: (String) -> Unit,
+) {
 
     private val thread = HandlerThread("projectm-gl").apply { start() }
     private val gl = Handler(thread.looper)
@@ -59,6 +64,8 @@ class GlRenderer(private val ctx: Context, private val probe: AudioProbe) {
     private var frames = 0
     private var fpsWindowStart = 0L
     private var lastPresetPoll = 0L
+    private var lastPublishedPreset = ""
+    private val main = Handler(android.os.Looper.getMainLooper())
 
     private val frameRunnable = Runnable { onFrame() }
 
@@ -125,10 +132,38 @@ class GlRenderer(private val ctx: Context, private val probe: AudioProbe) {
     fun nextPreset() = gl.post {
         if (pm == 0L) return@post
         ProjectMNative.nextPreset(pm, !live)
+        afterPresetSwitch()
+    }
+
+    fun hideCurrent() = gl.post {
+        if (pm == 0L) return@post
+        ProjectMNative.removeCurrent(pm, !live)
+        WallpaperStatus.presetCount = ProjectMNative.presetCount(pm)
+        afterPresetSwitch()
+    }
+
+    fun reloadPresets() = gl.post {
+        if (pm == 0L) return@post
+        WallpaperStatus.presetCount = ProjectMNative.setPresets(pm, PresetLibrary.playableFiles(ctx), !live)
+        afterPresetSwitch()
+    }
+
+    /** When frozen, a switch must show up immediately as the new frozen image. */
+    private fun afterPresetSwitch() {
         if (!live) {
-            // Show the new preset immediately as the frozen image.
             freezeValid = false
             presentFrozen()
+        }
+        publishPreset()
+    }
+
+    private fun publishPreset() {
+        if (pm == 0L) return
+        val p = ProjectMNative.currentPreset(pm)
+        WallpaperStatus.currentPreset = p
+        if (p != lastPublishedPreset) {
+            lastPublishedPreset = p
+            main.post { onPresetChanged(p) }
         }
     }
 
@@ -168,13 +203,12 @@ class GlRenderer(private val ctx: Context, private val probe: AudioProbe) {
         if (!live || !visible || windowSurface == EGL14.EGL_NO_SURFACE || pm == 0L) return
         val start = SystemClock.elapsedRealtime()
 
-        if (WallpaperStatus.nextPresetRequested.getAndSet(false)) ProjectMNative.nextPreset(pm, false)
         renderProjectM(copyToFreeze = false)
         swap()
         countFps(start)
         if (start - lastPresetPoll > 1000) {
             lastPresetPoll = start
-            WallpaperStatus.currentPreset = ProjectMNative.currentPreset(pm)
+            publishPreset()
         }
 
         val spent = SystemClock.elapsedRealtime() - start
@@ -199,7 +233,7 @@ class GlRenderer(private val ctx: Context, private val probe: AudioProbe) {
             renderProjectM(copyToFreeze = true)
         }
         swap()
-        WallpaperStatus.currentPreset = ProjectMNative.currentPreset(pm)
+        publishPreset()
     }
 
     private fun renderProjectM(copyToFreeze: Boolean) {
@@ -268,7 +302,7 @@ class GlRenderer(private val ctx: Context, private val probe: AudioProbe) {
             WallpaperStatus.state = "installing presets"
             PresetInstaller.ensure(ctx)
             pm = ProjectMNative.create(
-                PresetInstaller.presetDir(ctx).absolutePath,
+                PresetLibrary.playableFiles(ctx),
                 PresetInstaller.textureDir(ctx).absolutePath,
                 width, height,
                 PRESET_SECONDS, SOFT_CUT_SECONDS,

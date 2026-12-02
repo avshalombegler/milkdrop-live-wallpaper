@@ -22,10 +22,21 @@ class MilkdropWallpaperService : WallpaperService() {
         private var visibleNow = false
         private var playing = false
 
+        private val commandListener: (WallpaperCommands.Cmd) -> Unit = { cmd ->
+            when (cmd) {
+                WallpaperCommands.Cmd.NEXT_PRESET -> renderer.nextPreset()
+                WallpaperCommands.Cmd.HIDE_CURRENT -> renderer.hideCurrent()
+                WallpaperCommands.Cmd.RELOAD_PRESETS -> renderer.reloadPresets()
+            }
+        }
+
 
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
-            renderer = GlRenderer(this@MilkdropWallpaperService, probe)
+            renderer = GlRenderer(this@MilkdropWallpaperService, probe) {
+                WidgetUpdater.updateAll(this@MilkdropWallpaperService)
+            }
+            WallpaperCommands.register(commandListener)
             watcher = PlaybackWatcher(this@MilkdropWallpaperService) { d ->
                 playing = d.playing
                 WallpaperStatus.source = "${d.source} [${d.method}]"
@@ -60,10 +71,12 @@ class MilkdropWallpaperService : WallpaperService() {
 
 
         override fun onDestroy() {
+            WallpaperCommands.unregister(commandListener)
             watcher.stop()
             probe.stop()
             renderer.release()
             WallpaperStatus.engineStopped()
+            WidgetUpdater.updateAll(this@MilkdropWallpaperService)
             super.onDestroy()
         }
 

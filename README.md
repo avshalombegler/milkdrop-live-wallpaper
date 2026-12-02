@@ -37,6 +37,13 @@ Local build (optional): JDK 17 + Android SDK, then `./gradlew assembleDebug`.
 
 On HyperOS/MIUI also consider: battery saver → No restrictions, and Autostart on.
 
+## Controls
+
+- **Widget 1x1**: next preset.
+- **Widget 4x1**: current preset name, favorite, never show again, next preset.
+- **Quick Settings tile**: next preset.
+- Switching while frozen shows the new preset immediately as the frozen image.
+
 ## Roadmap
 
 1. Probe (this build)
