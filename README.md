@@ -1,52 +1,103 @@
-# MilkDrop Live Wallpaper (Android)
+# MilkDrop Live Wallpaper
 
-An audio-reactive Android live wallpaper. The goal is MilkDrop presets rendered with
-[projectM](https://github.com/projectM-visualizer/projectm): the wallpaper moves while
-music plays and freezes when nothing plays. A per-app allowlist chooses which players
-it reacts to.
+An Android live wallpaper that plays **MilkDrop presets** (rendered with
+[projectM](https://github.com/projectM-visualizer/projectm)) in time with the music
+playing on your phone, and **freezes on the last frame** the moment playback stops.
 
-## Status: stage 1 – device probe
+<p>
+  <img src="docs/screenshots/home-screen.png" width="200" alt="Live wallpaper on the home screen with the preset widgets">
+  <img src="docs/screenshots/fullscreen.png" width="200" alt="Full-screen visualizer">
+  <img src="docs/screenshots/app-home.png" width="200" alt="App: Home tab">
+  <img src="docs/screenshots/app-presets.png" width="200" alt="App: Presets tab">
+  <img src="docs/screenshots/app-settings.png" width="200" alt="App: Settings tab">
+</p>
 
-The current build is a **feasibility probe**. It does not include projectM yet. It checks,
-on the real phone, the two things everything else depends on:
+## Features
 
-1. **`Visualizer(0)`**: can a normal app read the global output mix on this device/ROM?
-2. **MediaSession**: can the app see which app is playing (for the allowlist and freeze logic)?
+**Wallpaper**
+- 500 MilkDrop presets from [Cream of the Crop](https://github.com/projectM-visualizer/presets-cream-of-the-crop), 50 per category, plus the standard texture pack.
+- Reacts to the system audio mix while an **allowed app** plays (Spotify, YouTube Music, a local player…); per-app allowlist.
+- **Instant freeze** on pause / stop: no rendering, audio capture off. The frozen frame survives unlock and rotation.
+- 30 or 60 fps, vsync-driven. Works on the lock screen too.
+- Tap the frame on the app's Home card for a **full-screen** view.
 
-It contains:
-- A diagnostic screen with live readings, a spectrum preview, the app allowlist and a
-  "share report" button.
-- A simple test live wallpaper (spectrum bars, ~30 fps cap) that freezes on its last frame
-  when no allowed app is playing, with optional debug text.
+**Preset switching**
+- Timer (15 s – 5 min), on a new track, and on a **drop** (beat-based hard cut; the timer then becomes the maximum).
+- **Lock** the current preset, go back to the **previous** one, **favorite** it or **never show** it again.
+- Favorites-only mode and category filters.
+- Presets that stay black are skipped automatically.
+
+**Home screen**
+- Touch effects that do not interfere with the launcher: ripple, light rays, kaleidoscope, or random. Taps fire only on empty space.
+- Readability: dim the whole wallpaper and/or darken symmetric bands behind the status bar and dock.
+
+**Battery**
+- Freezes in battery saver, below a chosen battery level (not while charging), when the phone gets hot (30 fps cap when warm), and optionally on the lock screen.
+
+**Controls and app**
+- Widgets: 1x1 *next preset*, 3x1 and 4x1 button rows (a row grows from 3 to 5 buttons when widened), and a Quick Settings tile.
+- Jetpack Compose app with Material 3 dynamic colors (Material You), English and Hebrew (RTL).
+- Five switchable launcher icons:
+
+  <img src="docs/screenshots/icons.png" width="420" alt="Launcher icons: vortex, kaleidoscope, tunnel, rosette, neon squares">
+
+## How it works
+
+```
+ Music app ──► MediaSession ──► PlaybackWatcher ──┐  (playing? which app? new track?)
+                                                   ├──► MilkdropWallpaperService (Engine)
+ PowerPolicy (lock, saver, battery, heat) ─────────┘            │
+                                                                ▼
+ Visualizer(session 0) ──► 8-bit waveform ──►  GlRenderer  (own EGL / OpenGL ES 3 thread)
+                                                   │  projectM via JNI  → frame
+                                                   │  freeze copy       → texture + thumbnail
+                                                   └─ Overlay           → touch effects, dimming
+ Widgets / Tile / App ──► WallpaperCommands (in-process) ──► next · previous · lock · hide · reload
+```
+
+| Piece | Where |
+|---|---|
+| Audio capture (`android.media.audiofx.Visualizer` on the output mix) | `AudioProbe.kt` |
+| Which app is playing, track changes, allowlist | `PlaybackMonitor.kt`, `PlaybackWatcher.kt` |
+| Live wallpaper engine | `MilkdropWallpaperService.kt` |
+| EGL context, render loop, freeze / thumbnail, dark-preset skip | `GlRenderer.kt` |
+| Touch effects and dimming (GLSL) | `Overlay.kt` |
+| JNI bridge to libprojectM 4.1 + playlist | `app/src/main/cpp/projectm_jni.cpp` |
+| Battery / heat / lock-screen rules | `PowerPolicy.kt` |
+| Presets, favorites, hidden, categories | `PresetInstaller.kt`, `PresetLibrary.kt` |
+| Widgets, Quick Settings tile | `Widgets.kt`, `WidgetUpdater.kt` |
+| Compose UI | `ui/` |
+| Diagnostics (audio capture test, sessions, engine status, report, icon picker) | `DiagnosticsActivity.kt` |
+
+Notes from building it:
+- projectM 4.1's touch API is a stub, so touch effects are drawn by the app over projectM's output, plus a short synthetic audio pulse.
+- Overlays are drawn after the freeze copy, so dimming or touch effects never change the frozen frame.
 
 ## Build
 
-Every push to `main` builds a debug APK with GitHub Actions and publishes it as a
-pre-release (`Releases` → newest `Build N`). The debug key is committed on purpose, so each
-build installs over the previous one.
+Every push to `main` builds a debug APK with GitHub Actions and publishes it as a pre-release
+(**Releases → Build N**). The workflow first downloads the presets and textures into
+`app/src/main/assets` (`scripts/fetch_presets.sh`, `PER_CATEGORY=50` by default). The debug key is
+committed on purpose, so each build installs over the previous one.
 
-Local build (optional): JDK 17 + Android SDK, then `./gradlew assembleDebug`.
+Local build: JDK 17, Android SDK + NDK, then
 
-## Testing the probe
+```bash
+bash scripts/fetch_presets.sh
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
 
-1. Install the APK and open **MilkDrop Wallpaper Probe**.
-2. Grant microphone (Visualizer needs it, nothing is recorded) and notification access.
-3. Play music in Spotify / YouTube Music / a local player and watch section 2 and 3.
-4. Tap **Set as live wallpaper**, go to the home screen, play and pause music.
-5. **Share diagnostic report**.
+Requirements: Android 10+ (API 29), OpenGL ES 3, arm64.
 
-On HyperOS/MIUI also consider: battery saver → No restrictions, and Autostart on.
+## First run
 
-## Controls
+1. Open **MilkDrop Wallpaper** and allow the microphone (the Visualizer API needs it; nothing is recorded) and notification access (to see which app is playing).
+2. Tap **Set as live wallpaper**.
+3. On MIUI / HyperOS, set battery saver to *No restrictions* for the app.
 
-- **Widget 1x1**: next preset.
-- **Button row widget (3x1, resizable)**: favorite, never show again, next preset.
-- **Quick Settings tile**: next preset.
-- Switching while frozen shows the new preset immediately as the frozen image.
+## Credits
 
-## Roadmap
-
-1. Probe (this build)
-2. projectM via its Android AAR, rendered with EGL / OpenGL ES in the `WallpaperService`
-3. Preset management, fps / resolution settings, idle fade-out
-4. Optional AudioPlaybackCapture mode (true per-app audio filtering, needs consent)
+- [projectM](https://github.com/projectM-visualizer/projectm) (LGPL 2.1), using the prebuilt Android packages from [projectm-android-builds](https://protyposis.github.io/projectm-android-builds/).
+- Presets: [presets-cream-of-the-crop](https://github.com/projectM-visualizer/presets-cream-of-the-crop); textures: [presets-milkdrop-texture-pack](https://github.com/projectM-visualizer/presets-milkdrop-texture-pack), by their respective authors (see those repositories for licensing).
+- Original MilkDrop by Ryan Geiss.
