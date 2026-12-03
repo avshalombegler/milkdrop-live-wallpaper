@@ -78,8 +78,7 @@ Notes from building it:
 
 Every push to `main` builds a release APK (signed with the project key from GitHub Secrets) with GitHub Actions and publishes it as a pre-release
 (**Releases → Build N**). The workflow first downloads the presets and textures into
-`app/src/main/assets` (`scripts/fetch_presets.sh`, `PER_CATEGORY=50` by default). The debug key is
-committed on purpose, so each build installs over the previous one.
+`app/src/main/assets` (`scripts/fetch_presets.sh`, `PER_CATEGORY=50` by default). Without the secrets (forks, local builds) release builds fall back to the committed debug key.
 
 Local build: JDK 17, Android SDK + NDK, then
 
