@@ -16,10 +16,19 @@ class NextPresetWidget : AppWidgetProvider() {
     }
 }
 
-/** 3x1: never show / favorite / next. */
-class PresetRowWidget : AppWidgetProvider() {
+/**
+ * 3x1 by default: never show / favorite / next; widened to 4 cells it shows all 5 buttons,
+ * like the 5-button widget (the two differ only in their starting size).
+ * Renamed from PresetRowWidget: HyperOS's widget picker kept showing that component's
+ * old size and text from an earlier build, even after a reboot.
+ */
+class ButtonsWidget3 : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
-        mgr.updateAppWidget(ids, WidgetUpdater.rowViews(ctx))
+        mgr.updateAppWidget(ids, WidgetUpdater.controlsViews(ctx))
+    }
+
+    override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, options: android.os.Bundle) {
+        mgr.updateAppWidget(id, WidgetUpdater.controlsViews(ctx))
     }
 }
 

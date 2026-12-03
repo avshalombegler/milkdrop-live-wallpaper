@@ -133,7 +133,7 @@
         </receiver>
 
         <receiver
-            android:name=".PresetRowWidget"
+            android:name=".ButtonsWidget3"
             android:exported="true"
             android:label="@string/widget_row_label">
             <intent-filter>

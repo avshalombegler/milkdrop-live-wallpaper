@@ -23,7 +23,7 @@ import com.avshalom.milkdropwallpaper.AppActions
 import com.avshalom.milkdropwallpaper.DiagnosticsActivity
 import com.avshalom.milkdropwallpaper.NextPresetWidget
 import com.avshalom.milkdropwallpaper.Prefs
-import com.avshalom.milkdropwallpaper.PresetRowWidget
+import com.avshalom.milkdropwallpaper.ButtonsWidget3
 import com.avshalom.milkdropwallpaper.R
 import com.avshalom.milkdropwallpaper.WallpaperCommands
 
@@ -198,7 +198,7 @@ fun SettingsScreen() {
                     AppActions.pinWidget(ctx, NextPresetWidget::class.java)
                 }
                 NavRow(stringResource(R.string.settings_add_row_widget)) {
-                    AppActions.pinWidget(ctx, PresetRowWidget::class.java)
+                    AppActions.pinWidget(ctx, ButtonsWidget3::class.java)
                 }
                 NavRow(stringResource(R.string.settings_add_controls_widget)) {
                     AppActions.pinWidget(ctx, com.avshalom.milkdropwallpaper.PresetControlsWidget::class.java)

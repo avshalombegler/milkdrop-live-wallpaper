@@ -19,8 +19,8 @@ object WidgetUpdater {
         val mgr = AppWidgetManager.getInstance(ctx)
         val small = mgr.getAppWidgetIds(ComponentName(ctx, NextPresetWidget::class.java))
         if (small.isNotEmpty()) mgr.updateAppWidget(small, smallViews(ctx))
-        val row = mgr.getAppWidgetIds(ComponentName(ctx, PresetRowWidget::class.java))
-        if (row.isNotEmpty()) mgr.updateAppWidget(row, rowViews(ctx))
+        val row = mgr.getAppWidgetIds(ComponentName(ctx, ButtonsWidget3::class.java))
+        if (row.isNotEmpty()) mgr.updateAppWidget(row, controlsViews(ctx))
         val controls = mgr.getAppWidgetIds(ComponentName(ctx, PresetControlsWidget::class.java))
         if (controls.isNotEmpty()) mgr.updateAppWidget(controls, controlsViews(ctx))
     }
