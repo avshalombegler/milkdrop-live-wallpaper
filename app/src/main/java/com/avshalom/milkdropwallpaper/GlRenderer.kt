@@ -80,6 +80,8 @@ class GlRenderer(
     private var presetStartedAt = 0L
     private var lastDarkCheck = 0L
     private val pixel = java.nio.ByteBuffer.allocateDirect(4)
+    private val overlay = Overlay()
+    private val pulseBuf = ByteArray(512)
 
     // ---------------- public API (any thread) ----------------
 
@@ -152,7 +154,16 @@ class GlRenderer(
     }
 
     /** Re-reads fps, preset duration, beat sensitivity and auto-skip from the settings. */
-    fun applySettings() = gl.post { applySettingsNow() }
+    fun applySettings() = gl.post {
+        applySettingsNow()
+        // Redraw the frozen image so a dimming change shows right away.
+        if (!live) presentFrozen()
+    }
+
+    /** Touch on the home screen (surface pixels); only while the wallpaper is live. */
+    fun touch(action: Int, x: Float, y: Float) = gl.post {
+        if (live && visible) overlay.onTouch(action, x, y, width, height)
+    }
 
     /** Thermal hint from the power policy: when warm, cap at 30 fps. */
     fun setThermalCap(cap: Boolean) = gl.post { thermalCap = cap }
@@ -160,6 +171,10 @@ class GlRenderer(
     private fun applySettingsNow() {
         targetFps = Prefs.fps(ctx)
         autoSkipDark = Prefs.autoSkipDark(ctx)
+        overlay.touchEnabled = Prefs.touchEffects(ctx)
+        overlay.touchStrength = Prefs.touchStrength(ctx)
+        overlay.dim = if (Prefs.dimEnabled(ctx)) Prefs.dimPercent(ctx) / 100f else 0f
+        overlay.edges = if (Prefs.darkenEdges(ctx)) 1f else 0f
         if (pm == 0L) return
         ProjectMNative.setFps(pm, targetFps)
         val duration = Prefs.presetDurationSec(ctx).toDouble()
@@ -207,6 +222,7 @@ class GlRenderer(
             if (freezeTex != 0) GLES30.glDeleteTextures(1, intArrayOf(freezeTex), 0)
             if (blitProgram != 0) GLES30.glDeleteProgram(blitProgram)
             if (blitVao != 0) GLES30.glDeleteVertexArrays(1, intArrayOf(blitVao), 0)
+            overlay.release()
             if (thumbFbo != 0) GLES30.glDeleteFramebuffers(1, intArrayOf(thumbFbo), 0)
             if (thumbTex != 0) GLES30.glDeleteTextures(1, intArrayOf(thumbTex), 0)
             destroyWindowSurface()
@@ -252,6 +268,7 @@ class GlRenderer(
             val now = SystemClock.elapsedRealtime()
             renderProjectM(copyToFreeze = false)
             if (autoSkipDark) checkDark(now)
+            overlay.draw(width, height, withRipples = true)
             swap()
             countFps(now)
             if (now - lastPresetPoll > 1000) {
@@ -299,6 +316,8 @@ class GlRenderer(
     private fun freezeNow() {
         if (windowSurface == EGL14.EGL_NO_SURFACE || pm == 0L) return
         renderProjectM(copyToFreeze = true)
+        overlay.clearTouches()
+        overlay.draw(width, height, withRipples = false)
         swap()
     }
 
@@ -328,6 +347,7 @@ class GlRenderer(
             }
             copyFramebufferToFreezeTexture()
         }
+        overlay.draw(width, height, withRipples = false)
         if (visible) swap()
         publishPreset()
     }
@@ -339,6 +359,8 @@ class GlRenderer(
             val n = probe.copyWave(wave)
             if (n > 0) ProjectMNative.addPcmU8Mono(pm, wave, n)
         }
+        val pulse = overlay.takePulse(pulseBuf)
+        if (pulse > 0) ProjectMNative.addPcmU8Mono(pm, pulseBuf, pulse)
         ProjectMNative.renderFrame(pm)
         if (copyToFreeze) copyFramebufferToFreezeTexture()
     }

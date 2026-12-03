@@ -85,4 +85,16 @@
     <string name="icon_tunnel">מנהרה</string>
     <string name="icon_rosette">רוזטה מסתובבת</string>
     <string name="icon_squares">ריבועים ניאון</string>
+    <string name="settings_home_screen">מסך הבית</string>
+    <string name="settings_touch">אפקט מגע</string>
+    <string name="settings_touch_sub">נגיעה במסך הבית יוצרת אדווה ופעימה בוויזואליזציה (רק כשהטפט פעיל)</string>
+    <string name="settings_touch_strength">עוצמת המגע</string>
+    <string name="level_subtle">עדין</string>
+    <string name="level_normal">רגיל</string>
+    <string name="level_strong">חזק</string>
+    <string name="settings_dim">עמעום לקריאוּת</string>
+    <string name="settings_dim_sub">מכהה את כל הטפט כדי שאייקונים וטקסט יבלטו</string>
+    <string name="settings_dim_level">רמת עמעום</string>
+    <string name="settings_edges">הכהה את שורת המצב וה-dock</string>
+    <string name="settings_edges_sub">פס כהה ורך בחלק העליון והתחתון של המסך</string>
 </resources>

@@ -33,6 +33,12 @@ fun SettingsScreen() {
     var newTrack by remember { mutableStateOf(Prefs.switchOnNewTrack(ctx)) }
     var onDrop by remember { mutableStateOf(Prefs.switchOnDrop(ctx)) }
     var duration by remember { mutableIntStateOf(Prefs.presetDurationSec(ctx)) }
+    var touch by remember { mutableStateOf(Prefs.touchEffects(ctx)) }
+    var touchStrength by remember { mutableStateOf(Prefs.touchStrength(ctx)) }
+    var dimOn by remember { mutableStateOf(Prefs.dimEnabled(ctx)) }
+    var dimPct by remember { mutableIntStateOf(Prefs.dimPercent(ctx)) }
+    var edgesOn by remember { mutableStateOf(Prefs.darkenEdges(ctx)) }
+    fun applyNow() = WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
     var fps by remember { mutableIntStateOf(Prefs.fps(ctx)) }
     var skipDark by remember { mutableStateOf(Prefs.autoSkipDark(ctx)) }
     var lock by remember { mutableStateOf(Prefs.animateOnLockScreen(ctx)) }
@@ -65,6 +71,50 @@ fun SettingsScreen() {
                 duration = it
                 Prefs.setPresetDurationSec(ctx, it)
                 WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
+            }
+        }
+
+        SectionCard(stringResource(R.string.settings_home_screen)) {
+            SwitchRow(stringResource(R.string.settings_touch), stringResource(R.string.settings_touch_sub), touch) {
+                touch = it
+                Prefs.setTouchEffects(ctx, it)
+                applyNow()
+            }
+            if (touch) {
+                ChoiceRow(
+                    stringResource(R.string.settings_touch_strength),
+                    listOf(
+                        stringResource(R.string.level_subtle) to 0.4f,
+                        stringResource(R.string.level_normal) to 1.0f,
+                        stringResource(R.string.level_strong) to 1.6f,
+                    ),
+                    touchStrength,
+                ) {
+                    touchStrength = it
+                    Prefs.setTouchStrength(ctx, it)
+                    applyNow()
+                }
+            }
+            SwitchRow(stringResource(R.string.settings_dim), stringResource(R.string.settings_dim_sub), dimOn) {
+                dimOn = it
+                Prefs.setDimEnabled(ctx, it)
+                applyNow()
+            }
+            if (dimOn) {
+                ChoiceRow(
+                    stringResource(R.string.settings_dim_level),
+                    listOf("15%" to 15, "30%" to 30, "45%" to 45, "60%" to 60),
+                    dimPct,
+                ) {
+                    dimPct = it
+                    Prefs.setDimPercent(ctx, it)
+                    applyNow()
+                }
+            }
+            SwitchRow(stringResource(R.string.settings_edges), stringResource(R.string.settings_edges_sub), edgesOn) {
+                edgesOn = it
+                Prefs.setDarkenEdges(ctx, it)
+                applyNow()
             }
         }
 

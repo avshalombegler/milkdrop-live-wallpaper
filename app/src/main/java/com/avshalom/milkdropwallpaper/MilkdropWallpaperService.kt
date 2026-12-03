@@ -3,13 +3,15 @@ package com.avshalom.milkdropwallpaper
 import android.Manifest
 import android.content.pm.PackageManager
 import android.service.wallpaper.WallpaperService
+import android.view.MotionEvent
 import android.view.SurfaceHolder
 
 /**
  * MilkDrop (projectM) live wallpaper.
  *  - Moves while an allowed app is playing.
  *  - Freezes instantly on the last frame when playback stops (no rendering, Visualizer off).
- *  - No touch handling: double tap is left to the launcher (screen off / on).
+ *  - Touches are observed for the optional ripple effect, never consumed: the launcher's
+ *    own gestures (double tap to sleep, etc.) keep working.
  */
 class MilkdropWallpaperService : WallpaperService() {
 
@@ -57,7 +59,8 @@ class MilkdropWallpaperService : WallpaperService() {
                 },
                 onNewTrack = { renderer.nextPreset() },
             )
-            setTouchEventsEnabled(false)
+            // Touches are only observed (never consumed): the launcher still gets them all.
+            setTouchEventsEnabled(true)
             WallpaperStatus.engineStarted()
             WallpaperStatus.lastError = null
         }
@@ -91,6 +94,21 @@ class MilkdropWallpaperService : WallpaperService() {
             applyState()
         }
 
+
+        override fun onTouchEvent(event: MotionEvent) {
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN ->
+                    renderer.touch(Overlay.DOWN, event.x, event.y)
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    val i = event.actionIndex
+                    renderer.touch(Overlay.DOWN, event.getX(i), event.getY(i))
+                }
+                MotionEvent.ACTION_MOVE ->
+                    renderer.touch(Overlay.MOVE, event.x, event.y)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                    renderer.touch(Overlay.UP, event.x, event.y)
+            }
+        }
 
         override fun onDestroy() {
             WallpaperCommands.unregister(commandListener)

@@ -85,4 +85,16 @@
     <string name="icon_tunnel">Tunnel</string>
     <string name="icon_rosette">Twisting rosette</string>
     <string name="icon_squares">Neon squares</string>
+    <string name="settings_home_screen">Home screen</string>
+    <string name="settings_touch">Touch effect</string>
+    <string name="settings_touch_sub">Touching the home screen makes a ripple and a pulse in the visualizer (only while it is live)</string>
+    <string name="settings_touch_strength">Touch strength</string>
+    <string name="level_subtle">Subtle</string>
+    <string name="level_normal">Normal</string>
+    <string name="level_strong">Strong</string>
+    <string name="settings_dim">Dim for readability</string>
+    <string name="settings_dim_sub">Darkens the whole wallpaper so icons and text stand out</string>
+    <string name="settings_dim_level">Dim level</string>
+    <string name="settings_edges">Darken status bar and dock</string>
+    <string name="settings_edges_sub">A soft dark band at the top and bottom of the screen</string>
 </resources>

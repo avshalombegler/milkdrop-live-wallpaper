@@ -84,6 +84,23 @@ object Prefs {
     fun switchOnDrop(ctx: Context): Boolean = sp(ctx).getBoolean("switch_on_drop", false)
     fun setSwitchOnDrop(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("switch_on_drop", v).apply()
 
+    // --- home screen: touch effect and readability
+    fun touchEffects(ctx: Context): Boolean = sp(ctx).getBoolean("touch_effects", false)
+    fun setTouchEffects(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("touch_effects", v).apply()
+
+    /** 0.4 subtle, 1.0 normal, 1.6 strong. */
+    fun touchStrength(ctx: Context): Float = sp(ctx).getFloat("touch_strength", 1.0f)
+    fun setTouchStrength(ctx: Context, v: Float) = sp(ctx).edit().putFloat("touch_strength", v).apply()
+
+    fun dimEnabled(ctx: Context): Boolean = sp(ctx).getBoolean("dim_enabled", false)
+    fun setDimEnabled(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("dim_enabled", v).apply()
+
+    fun dimPercent(ctx: Context): Int = sp(ctx).getInt("dim_percent", 30)
+    fun setDimPercent(ctx: Context, v: Int) = sp(ctx).edit().putInt("dim_percent", v).apply()
+
+    fun darkenEdges(ctx: Context): Boolean = sp(ctx).getBoolean("darken_edges", false)
+    fun setDarkenEdges(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("darken_edges", v).apply()
+
     fun debugOverlay(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_OVERLAY, true)
 
     fun setDebugOverlay(ctx: Context, on: Boolean) {
