@@ -117,7 +117,7 @@
     <string name="apps_hidden_title">Removed apps (%1$d)</string>
     <string name="apps_hidden_body">Not shown above and ignored by the wallpaper</string>
     <string name="apps_restore">Restore</string>
-    <string name="privacy_title">Permissions & privacy</string>
+    <string name="privacy_title">Permissions &amp; privacy</string>
     <string name="privacy_mic">Microphone: required by Android\'s audio Visualizer API, which reads the sound the phone is already playing. The microphone itself is never opened, and the data (a low-resolution waveform) is only drawn, never saved.</string>
     <string name="privacy_notif">Notification access: the only way Android lets an app see which player is playing, pausing or changing tracks. Notifications themselves are never read.</string>
     <string name="privacy_net">No internet permission: the app cannot send anything off your phone.</string>
