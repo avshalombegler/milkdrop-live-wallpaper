@@ -91,9 +91,17 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Requirements: Android 10+ (API 29), OpenGL ES 3, arm64.
 
+## Permissions and privacy
+
+| Permission | Why |
+|---|---|
+| Microphone (`RECORD_AUDIO`) | Required by Android's `Visualizer` API, which reads the sound the phone is **already playing** (the output mix). The microphone is never opened; the data is a low-resolution waveform (1024 × 8-bit samples, 20 times a second) that is drawn and discarded. |
+| Notification access | The only way Android exposes active media sessions: which player is playing or paused, and track changes. The listener service is empty; notifications are never read. |
+| Internet | **Not requested.** The app cannot send anything off the device. |
+
 ## First run
 
-1. Open **MilkDrop Wallpaper** and allow the microphone (the Visualizer API needs it; nothing is recorded) and notification access (to see which app is playing).
+1. Open **MilkDrop Wallpaper** and allow the microphone and notification access (see above). On Android 13+, an APK installed from a browser or file manager may first need *App info → ⋮ → Allow restricted settings* before notification access can be granted.
 2. Tap **Set as live wallpaper**.
 3. On MIUI / HyperOS, set battery saver to *No restrictions* for the app.
 

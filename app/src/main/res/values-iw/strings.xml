@@ -23,7 +23,7 @@
     <string name="home_not_active_body">הגדר את MilkDrop כטפט החי כדי שהפריסטים יגיבו למוזיקה שלך.</string>
     <string name="home_no_preset">אין פריסט עדיין</string>
     <string name="perm_title">נדרשות הרשאות</string>
-    <string name="perm_body">הרשאת המיקרופון מאפשרת לקרוא את האודיו שהטלפון מנגן (שום דבר לא מוקלט). גישה להתראות מאפשרת לדעת איזו אפליקציה מנגנת.</string>
+    <string name="perm_body">הרשאת המיקרופון מאפשרת לקרוא את הסאונד שהטלפון כבר מנגן; המיקרופון עצמו לא נפתח. גישה להתראות מאפשרת לדעת איזו אפליקציה מנגנת. לאפליקציה אין גישה לאינטרנט.</string>
     <string name="perm_mic">אפשר מיקרופון</string>
     <string name="perm_notif">גישה להתראות</string>
     <string name="status_inactive">לא פעיל</string>
@@ -117,4 +117,8 @@
     <string name="apps_hidden_title">אפליקציות שהוסרו (%1$d)</string>
     <string name="apps_hidden_body">לא מוצגות למעלה, והטפט מתעלם מהן</string>
     <string name="apps_restore">החזר</string>
+    <string name="privacy_title">הרשאות ופרטיות</string>
+    <string name="privacy_mic">מיקרופון: נדרש ל-API של אנדרואיד שקורא את הסאונד שהטלפון כבר מנגן. המיקרופון עצמו לא נפתח אף פעם, והנתונים (צורת גל באיכות נמוכה) משמשים רק לציור ולא נשמרים.</string>
+    <string name="privacy_notif">גישה להתראות: הדרך היחידה שאנדרואיד מאפשרת לדעת איזה נגן מנגן, מושהה או מחליף שיר. ההתראות עצמן לא נקראות.</string>
+    <string name="privacy_net">אין הרשאת אינטרנט: האפליקציה לא יכולה לשלוח שום דבר מהטלפון.</string>
 </resources>

@@ -216,6 +216,17 @@ fun SettingsScreen() {
             NavRow(stringResource(R.string.perm_notif)) { AppActions.openNotificationAccess(ctx) }
         }
 
+        SectionCard(stringResource(R.string.privacy_title)) {
+            for (res in listOf(R.string.privacy_mic, R.string.privacy_notif, R.string.privacy_net)) {
+                Text(
+                    stringResource(res),
+                    Modifier.padding(vertical = 6.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
         SectionCard(stringResource(R.string.settings_advanced)) {
             NavRow(stringResource(R.string.settings_diagnostics), stringResource(R.string.settings_diagnostics_sub)) {
                 ctx.startActivity(Intent(ctx, DiagnosticsActivity::class.java))

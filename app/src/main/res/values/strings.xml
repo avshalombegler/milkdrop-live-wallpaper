@@ -23,7 +23,7 @@
     <string name="home_not_active_body">Set MilkDrop as your live wallpaper to see presets react to your music.</string>
     <string name="home_no_preset">No preset yet</string>
     <string name="perm_title">Permissions needed</string>
-    <string name="perm_body">Microphone lets the app read the audio the phone plays (nothing is recorded). Notification access tells it which app is playing.</string>
+    <string name="perm_body">Microphone lets the app read the sound the phone is already playing; the microphone itself is never opened. Notification access tells it which app is playing. The app has no internet access.</string>
     <string name="perm_mic">Allow microphone</string>
     <string name="perm_notif">Notification access</string>
     <string name="status_inactive">Not active</string>
@@ -117,4 +117,8 @@
     <string name="apps_hidden_title">Removed apps (%1$d)</string>
     <string name="apps_hidden_body">Not shown above and ignored by the wallpaper</string>
     <string name="apps_restore">Restore</string>
+    <string name="privacy_title">Permissions & privacy</string>
+    <string name="privacy_mic">Microphone: required by Android\'s audio Visualizer API, which reads the sound the phone is already playing. The microphone itself is never opened, and the data (a low-resolution waveform) is only drawn, never saved.</string>
+    <string name="privacy_notif">Notification access: the only way Android lets an app see which player is playing, pausing or changing tracks. Notifications themselves are never read.</string>
+    <string name="privacy_net">No internet permission: the app cannot send anything off your phone.</string>
 </resources>
