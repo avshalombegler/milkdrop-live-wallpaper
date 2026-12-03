@@ -7,7 +7,7 @@ import java.util.concurrent.CopyOnWriteArraySet
  * (everything lives in the same app process).
  */
 object WallpaperCommands {
-    enum class Cmd { NEXT_PRESET, HIDE_CURRENT, RELOAD_PRESETS, APPLY_SETTINGS }
+    enum class Cmd { NEXT_PRESET, PREVIOUS_PRESET, HIDE_CURRENT, RELOAD_PRESETS, APPLY_SETTINGS }
 
     private val listeners = CopyOnWriteArraySet<(Cmd) -> Unit>()
 

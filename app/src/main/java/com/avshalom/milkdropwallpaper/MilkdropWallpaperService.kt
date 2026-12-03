@@ -29,6 +29,7 @@ class MilkdropWallpaperService : WallpaperService() {
         private val commandListener: (WallpaperCommands.Cmd) -> Unit = { cmd ->
             when (cmd) {
                 WallpaperCommands.Cmd.NEXT_PRESET -> renderer.nextPreset()
+                WallpaperCommands.Cmd.PREVIOUS_PRESET -> renderer.previousPreset()
                 WallpaperCommands.Cmd.HIDE_CURRENT -> renderer.hideCurrent()
                 WallpaperCommands.Cmd.RELOAD_PRESETS -> renderer.reloadPresets()
                 WallpaperCommands.Cmd.APPLY_SETTINGS -> renderer.applySettings()
@@ -57,7 +58,7 @@ class MilkdropWallpaperService : WallpaperService() {
                     WallpaperStatus.source = "${d.source} [${d.method}]"
                     applyState()
                 },
-                onNewTrack = { renderer.nextPreset() },
+                onNewTrack = { renderer.autoNextPreset() },
             )
             // Touches are only observed (never consumed): the launcher still gets them all.
             setTouchEventsEnabled(true)

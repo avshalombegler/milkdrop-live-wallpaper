@@ -109,6 +109,10 @@ object Prefs {
     fun edgeHeightPercent(ctx: Context): Int = sp(ctx).getInt("edge_height_percent", 14)
     fun setEdgeHeightPercent(ctx: Context, v: Int) = sp(ctx).edit().putInt("edge_height_percent", v).apply()
 
+    /** Keep the current preset until unlocked (no timer, drop, new-track or dark-skip switches). */
+    fun presetLocked(ctx: Context): Boolean = sp(ctx).getBoolean("preset_locked", false)
+    fun setPresetLocked(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("preset_locked", v).apply()
+
     fun debugOverlay(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_OVERLAY, true)
 
     fun setDebugOverlay(ctx: Context, on: Boolean) {

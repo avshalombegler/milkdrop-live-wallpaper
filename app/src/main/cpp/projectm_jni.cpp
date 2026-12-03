@@ -137,6 +137,22 @@ Java_com_avshalom_milkdropwallpaper_ProjectMNative_setHardCut(
     projectm_set_hard_cut_sensitivity(inst->pm, sensitivity);
 }
 
+// Lock: no automatic switches (timer, drop); explicit switches below still work.
+JNIEXPORT void JNICALL
+Java_com_avshalom_milkdropwallpaper_ProjectMNative_setPresetLocked(JNIEnv*, jclass, jlong ptr, jboolean locked) {
+    Instance* inst = from(ptr);
+    if (inst == nullptr) return;
+    projectm_set_preset_locked(inst->pm, locked == JNI_TRUE);
+}
+
+// Back through the history of shown presets (up to 1000).
+JNIEXPORT void JNICALL
+Java_com_avshalom_milkdropwallpaper_ProjectMNative_previousPreset(JNIEnv*, jclass, jlong ptr, jboolean hardCut) {
+    Instance* inst = from(ptr);
+    if (inst == nullptr || inst->playlist == nullptr || inst->presetCount == 0) return;
+    projectm_playlist_play_last(inst->playlist, hardCut == JNI_TRUE);
+}
+
 JNIEXPORT void JNICALL
 Java_com_avshalom_milkdropwallpaper_ProjectMNative_destroy(JNIEnv*, jclass, jlong ptr) {
     Instance* inst = from(ptr);

@@ -8,7 +8,7 @@
     <string name="widget_next_label">פריסט הבא</string>
     <string name="widget_next_desc">מעבר לפריסט הבא בטפט MilkDrop</string>
     <string name="widget_row_label">פקדי פריסט MilkDrop</string>
-    <string name="widget_row_desc">כפתורי אהבתי, אל תציג שוב ופריסט הבא</string>
+    <string name="widget_row_desc">כפתורי פריסט קודם, נעילה, אל תציג שוב, אהבתי ופריסט הבא</string>
     <string name="widget_favorite">אהבתי</string>
     <string name="widget_hide">אל תציג שוב</string>
     <string name="widget_inactive">טפט MilkDrop לא פעיל</string>
@@ -108,4 +108,6 @@
     <string name="height_medium">בינוני</string>
     <string name="height_high">גבוה</string>
     <string name="height_max">מקסימלי</string>
+    <string name="widget_previous">פריסט קודם</string>
+    <string name="widget_lock">נעילת פריסט</string>
 </resources>

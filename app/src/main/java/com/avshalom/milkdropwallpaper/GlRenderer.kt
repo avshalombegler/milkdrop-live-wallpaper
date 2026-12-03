@@ -76,6 +76,7 @@ class GlRenderer(
     private var targetFps = 30
     private var thermalCap = false   // phone is warm: cap at 30 fps
     private var autoSkipDark = true
+    private var locked = false
     private var darkChecks = 0
     private var presetStartedAt = 0L
     private var lastDarkCheck = 0L
@@ -146,6 +147,19 @@ class GlRenderer(
         afterPresetSwitch()
     }
 
+    fun previousPreset() = gl.post {
+        if (pm == 0L) return@post
+        ProjectMNative.previousPreset(pm, !live)
+        afterPresetSwitch()
+    }
+
+    /** Automatic switch (new track); ignored while the preset is locked. */
+    fun autoNextPreset() = gl.post {
+        if (pm == 0L || locked) return@post
+        ProjectMNative.nextPreset(pm, !live)
+        afterPresetSwitch()
+    }
+
     fun hideCurrent() = gl.post {
         if (pm == 0L) return@post
         ProjectMNative.removeCurrent(pm, !live)
@@ -171,6 +185,7 @@ class GlRenderer(
     private fun applySettingsNow() {
         targetFps = Prefs.fps(ctx)
         autoSkipDark = Prefs.autoSkipDark(ctx)
+        locked = Prefs.presetLocked(ctx)
         overlay.touchEnabled = Prefs.touchEffects(ctx)
         overlay.touchStrength = Prefs.touchStrength(ctx)
         overlay.dim = if (Prefs.dimEnabled(ctx)) Prefs.dimPercent(ctx) / 100f else 0f
@@ -185,6 +200,7 @@ class GlRenderer(
         // but only after half of it (at least 10 s).
         ProjectMNative.setHardCut(pm, Prefs.switchOnDrop(ctx), maxOf(10.0, duration / 2), HARD_CUT_SENSITIVITY)
         ProjectMNative.setBeatSensitivity(pm, Prefs.beatSensitivity(ctx))
+        ProjectMNative.setPresetLocked(pm, locked)
     }
 
     fun reloadPresets() = gl.post {
@@ -302,7 +318,7 @@ class GlRenderer(
      * completely black for 6 s after its first 4 s, it is skipped.
      */
     private fun checkDark(now: Long) {
-        if (now - lastDarkCheck < 1000 || now - presetStartedAt < 4000) return
+        if (locked || now - lastDarkCheck < 1000 || now - presetStartedAt < 4000) return
         lastDarkCheck = now
         val maxLuma = sampleMaxLuma()
         darkChecks = if (maxLuma < DARK_THRESHOLD) darkChecks + 1 else 0
@@ -342,7 +358,7 @@ class GlRenderer(
             while (true) {
                 repeat(WARMUP_FRAMES) { renderProjectM(copyToFreeze = false) }
                 renderProjectM(copyToFreeze = false)
-                if (!autoSkipDark || attempt >= 4 || sampleMaxLuma() >= DARK_THRESHOLD) break
+                if (!autoSkipDark || locked || attempt >= 4 || sampleMaxLuma() >= DARK_THRESHOLD) break
                 attempt++
                 WallpaperStatus.darkSkips++
                 ProjectMNative.nextPreset(pm, true)

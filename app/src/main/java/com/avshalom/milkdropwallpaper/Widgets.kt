@@ -16,7 +16,7 @@ class NextPresetWidget : AppWidgetProvider() {
     }
 }
 
-/** Button row (3x1 and wider): favorite / never show / next. */
+/** Button row: 3x1 shows never show / favorite / next; 4x1 and wider adds previous and lock. */
 class PresetRowWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
         mgr.updateAppWidget(ids, WidgetUpdater.rowViews(ctx))
@@ -35,6 +35,12 @@ class WidgetActionReceiver : BroadcastReceiver() {
         }
         when (intent.action) {
             ACTION_NEXT -> WallpaperCommands.send(WallpaperCommands.Cmd.NEXT_PRESET)
+            ACTION_PREVIOUS -> WallpaperCommands.send(WallpaperCommands.Cmd.PREVIOUS_PRESET)
+            ACTION_LOCK -> {
+                Prefs.setPresetLocked(ctx, !Prefs.presetLocked(ctx))
+                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
+                WidgetUpdater.updateAll(ctx)
+            }
             ACTION_FAVORITE -> {
                 // The filled / empty heart is the feedback; no toast.
                 PresetLibrary.toggleFavorite(ctx, current)
@@ -53,6 +59,8 @@ class WidgetActionReceiver : BroadcastReceiver() {
         const val ACTION_NEXT = "com.avshalom.milkdropwallpaper.NEXT"
         const val ACTION_FAVORITE = "com.avshalom.milkdropwallpaper.FAVORITE"
         const val ACTION_HIDE = "com.avshalom.milkdropwallpaper.HIDE"
+        const val ACTION_PREVIOUS = "com.avshalom.milkdropwallpaper.PREVIOUS"
+        const val ACTION_LOCK = "com.avshalom.milkdropwallpaper.LOCK"
     }
 }
 

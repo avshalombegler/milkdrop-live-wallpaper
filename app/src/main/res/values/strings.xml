@@ -8,7 +8,7 @@
     <string name="widget_next_label">Next preset</string>
     <string name="widget_next_desc">Switch the MilkDrop wallpaper to the next preset</string>
     <string name="widget_row_label">MilkDrop preset controls</string>
-    <string name="widget_row_desc">Favorite, never show and next preset buttons</string>
+    <string name="widget_row_desc">Previous, lock, never show, favorite and next preset buttons</string>
     <string name="widget_favorite">Favorite</string>
     <string name="widget_hide">Never show this preset</string>
     <string name="widget_inactive">MilkDrop wallpaper is not active</string>
@@ -108,4 +108,6 @@
     <string name="height_medium">Medium</string>
     <string name="height_high">High</string>
     <string name="height_max">Max</string>
+    <string name="widget_previous">Previous preset</string>
+    <string name="widget_lock">Lock preset</string>
 </resources>
