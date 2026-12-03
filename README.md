@@ -76,7 +76,7 @@ Notes from building it:
 
 ## Build
 
-Every push to `main` builds a debug APK with GitHub Actions and publishes it as a pre-release
+Every push to `main` builds a release APK (signed with the project key from GitHub Secrets) with GitHub Actions and publishes it as a pre-release
 (**Releases → Build N**). The workflow first downloads the presets and textures into
 `app/src/main/assets` (`scripts/fetch_presets.sh`, `PER_CATEGORY=50` by default). The debug key is
 committed on purpose, so each build installs over the previous one.

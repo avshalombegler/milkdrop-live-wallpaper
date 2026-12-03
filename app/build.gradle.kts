@@ -13,7 +13,7 @@ android {
         minSdk = 29
         targetSdk = 34
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.13.1-privacy"
+        versionName = "1.0"
 
         ndk {
             abiFilters += "arm64-v8a"
@@ -37,15 +37,25 @@ android {
         }
     }
 
-    // A fixed debug key is committed on purpose: every CI build is signed with the
-    // same key, so a new APK installs over the previous one without uninstalling.
-    // It is a throwaway debug key, not a release/Play signing key.
+    // Release key: provided by CI from GitHub Secrets (never committed).
+    // Without it (local builds, forks) release builds fall back to the debug key below.
+    val releaseStore = System.getenv("RELEASE_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+
     signingConfigs {
+        // Throwaway debug key, committed on purpose so local debug builds install over each other.
         getByName("debug") {
             storeFile = file("debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = releaseStore
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
         }
     }
 
@@ -57,7 +67,9 @@ android {
         }
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = if (releaseStore != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
 
