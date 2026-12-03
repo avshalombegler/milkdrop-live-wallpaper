@@ -9,6 +9,7 @@ playing on your phone, and **freezes on the last frame** the moment playback sto
   <img src="docs/screenshots/fullscreen.png" width="200" alt="Full-screen visualizer">
   <img src="docs/screenshots/app-home.png" width="200" alt="App: Home tab">
   <img src="docs/screenshots/app-presets.png" width="200" alt="App: Presets tab">
+  <img src="docs/screenshots/app-apps.png" width="200" alt="App: Apps tab (per-app allowlist)">
   <img src="docs/screenshots/app-settings.png" width="200" alt="App: Settings tab">
 </p>
 
@@ -16,7 +17,7 @@ playing on your phone, and **freezes on the last frame** the moment playback sto
 
 **Wallpaper**
 - 500 MilkDrop presets from [Cream of the Crop](https://github.com/projectM-visualizer/presets-cream-of-the-crop), 50 per category, plus the standard texture pack.
-- Reacts to the system audio mix while an **allowed app** plays (Spotify, YouTube Music, a local player…); per-app allowlist.
+- Reacts to the system audio mix while an **allowed app** plays (Spotify, YouTube Music, a local player…); per-app allowlist; apps you never use can be removed from the list.
 - **Instant freeze** on pause / stop: no rendering, audio capture off. The frozen frame survives unlock and rotation.
 - 30 or 60 fps, vsync-driven. Works on the lock screen too.
 - Tap the frame on the app's Home card for a **full-screen** view.
