@@ -113,4 +113,8 @@
     <string name="widget_controls_label">MilkDrop · 5 buttons</string>
     <string name="widget_controls_desc">Previous, lock, never show, favorite and next preset buttons</string>
     <string name="settings_add_controls_widget">Add 5-button widget (\u200E4×1\u200E)</string>
+    <string name="apps_hide">Remove from the list</string>
+    <string name="apps_hidden_title">Removed apps (%1$d)</string>
+    <string name="apps_hidden_body">Not shown above and ignored by the wallpaper</string>
+    <string name="apps_restore">Restore</string>
 </resources>

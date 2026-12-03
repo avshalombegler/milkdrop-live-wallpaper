@@ -39,7 +39,7 @@ class PlaybackWatcher(
 
     /** Identifies the track of the first allowed playing controller (package + title + artist). */
     private fun currentTrackKey(): String? {
-        val blocked = Prefs.blocked(ctx)
+        val blocked = Prefs.blocked(ctx) + Prefs.hiddenApps(ctx)
         val c = controllers.firstOrNull {
             it.packageName !in blocked && it.playbackState?.state == PlaybackState.STATE_PLAYING
         } ?: return null

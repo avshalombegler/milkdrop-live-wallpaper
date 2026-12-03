@@ -113,4 +113,8 @@
     <string name="widget_controls_label">MilkDrop · 5 כפתורים</string>
     <string name="widget_controls_desc">כפתורי פריסט קודם, נעילה, אל תציג שוב, אהבתי ופריסט הבא</string>
     <string name="settings_add_controls_widget">הוסף ווידג\'ט 5 כפתורים (\u200E4×1\u200E)</string>
+    <string name="apps_hide">הסר מהרשימה</string>
+    <string name="apps_hidden_title">אפליקציות שהוסרו (%1$d)</string>
+    <string name="apps_hidden_body">לא מוצגות למעלה, והטפט מתעלם מהן</string>
+    <string name="apps_restore">החזר</string>
 </resources>

@@ -42,7 +42,7 @@ class PlaybackMonitor(private val ctx: Context) {
     fun isMusicActive(): Boolean = audioManager.isMusicActive
 
     fun decide(): Decision {
-        val blocked = Prefs.blocked(ctx)
+        val blocked = Prefs.blocked(ctx) + Prefs.hiddenApps(ctx)
         val sessions = sessions()
         if (sessions != null) {
             val playing = sessions.filter { it.state == PlaybackState.STATE_PLAYING }

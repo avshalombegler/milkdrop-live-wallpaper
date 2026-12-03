@@ -16,7 +16,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -53,6 +59,8 @@ fun AppsScreen(tick: Long) {
         }
     }
     var blocked by remember { mutableStateOf(Prefs.blocked(ctx)) }
+    var hidden by remember { mutableStateOf(Prefs.hiddenApps(ctx)) }
+    var showHidden by remember { mutableStateOf(false) }
 
     Column(
         Modifier
@@ -77,7 +85,7 @@ fun AppsScreen(tick: Long) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
-            for (app in apps) {
+            for (app in apps.filter { it.pkg !in hidden }) {
                 val on = app.pkg !in blocked
                 Row(
                     Modifier
@@ -86,22 +94,97 @@ fun AppsScreen(tick: Long) {
                             Prefs.setAllowed(ctx, app.pkg, !on)
                             blocked = Prefs.blocked(ctx)
                         }
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (app.icon != null) {
-                        Image(app.icon, null, Modifier.size(40.dp))
-                    } else {
-                        Spacer(Modifier.size(40.dp))
-                    }
+                    AppIcon(app)
                     Spacer(Modifier.width(16.dp))
                     Text(app.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     Switch(checked = on, onCheckedChange = {
                         Prefs.setAllowed(ctx, app.pkg, it)
                         blocked = Prefs.blocked(ctx)
                     })
+                    IconButton(onClick = {
+                        Prefs.setAppHidden(ctx, app.pkg, true)
+                        hidden = Prefs.hiddenApps(ctx)
+                    }) {
+                        Icon(
+                            painterResource(R.drawable.ic_visibility_off),
+                            stringResource(R.string.apps_hide),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
+
+        val hiddenApps = apps.filter { it.pkg in hidden }
+        if (hiddenApps.isNotEmpty()) {
+            SectionCard {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { showHidden = !showHidden }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.apps_hidden_title, hiddenApps.size),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            stringResource(R.string.apps_hidden_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        painterResource(R.drawable.ic_chevron),
+                        null,
+                        Modifier.rotate(if (showHidden) -90f else 90f),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (showHidden) {
+                    Spacer(Modifier.height(8.dp))
+                    for (app in hiddenApps) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AppIcon(app, Modifier.alpha(0.5f))
+                            Spacer(Modifier.width(16.dp))
+                            Text(
+                                app.label,
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(onClick = {
+                                Prefs.setAppHidden(ctx, app.pkg, false)
+                                hidden = Prefs.hiddenApps(ctx)
+                            }) {
+                                Icon(painterResource(R.drawable.ic_restore), null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(R.string.apps_restore))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppIcon(app: MediaApp, modifier: Modifier = Modifier) {
+    if (app.icon != null) {
+        Image(app.icon, null, modifier.size(40.dp))
+    } else {
+        Spacer(modifier.size(40.dp))
     }
 }

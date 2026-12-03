@@ -20,6 +20,15 @@ object Prefs {
         sp(ctx).edit().putStringSet(KEY_BLOCKED, set).apply()
     }
 
+    /** Apps removed from the Apps list; they are also ignored by the wallpaper. */
+    fun hiddenApps(ctx: Context): Set<String> = sp(ctx).getStringSet("hidden_apps", emptySet())!!.toSet()
+
+    fun setAppHidden(ctx: Context, pkg: String, hidden: Boolean) {
+        val s = hiddenApps(ctx).toMutableSet()
+        if (hidden) s.add(pkg) else s.remove(pkg)
+        sp(ctx).edit().putStringSet("hidden_apps", s).apply()
+    }
+
     fun seen(ctx: Context): Set<String> =
         sp(ctx).getStringSet(KEY_SEEN, emptySet())!!.toSet()
 
