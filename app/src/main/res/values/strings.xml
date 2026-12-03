@@ -97,4 +97,15 @@
     <string name="settings_dim_level">Dim level</string>
     <string name="settings_edges">Darken status bar and dock</string>
     <string name="settings_edges_sub">A soft dark band at the top and bottom of the screen</string>
+    <string name="settings_touch_type">Effect</string>
+    <string name="effect_ripple">Ripple</string>
+    <string name="effect_rays">Light rays</string>
+    <string name="effect_sparks">Sparks</string>
+    <string name="effect_kaleido">Kaleidoscope</string>
+    <string name="effect_random">Random</string>
+    <string name="settings_edge_height">Band height (top and bottom)</string>
+    <string name="height_low">Low</string>
+    <string name="height_medium">Medium</string>
+    <string name="height_high">High</string>
+    <string name="height_max">Max</string>
 </resources>

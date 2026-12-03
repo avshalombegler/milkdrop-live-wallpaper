@@ -97,4 +97,15 @@
     <string name="settings_dim_level">רמת עמעום</string>
     <string name="settings_edges">הכהה את שורת המצב וה-dock</string>
     <string name="settings_edges_sub">פס כהה ורך בחלק העליון והתחתון של המסך</string>
+    <string name="settings_touch_type">סוג אפקט</string>
+    <string name="effect_ripple">אדווה</string>
+    <string name="effect_rays">קרני אור</string>
+    <string name="effect_sparks">ניצוצות</string>
+    <string name="effect_kaleido">קליידוסקופ</string>
+    <string name="effect_random">מתחלף</string>
+    <string name="settings_edge_height">גובה הפסים (למעלה ולמטה)</string>
+    <string name="height_low">נמוך</string>
+    <string name="height_medium">בינוני</string>
+    <string name="height_high">גבוה</string>
+    <string name="height_max">מקסימלי</string>
 </resources>

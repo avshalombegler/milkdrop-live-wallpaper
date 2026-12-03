@@ -38,6 +38,8 @@ fun SettingsScreen() {
     var dimOn by remember { mutableStateOf(Prefs.dimEnabled(ctx)) }
     var dimPct by remember { mutableIntStateOf(Prefs.dimPercent(ctx)) }
     var edgesOn by remember { mutableStateOf(Prefs.darkenEdges(ctx)) }
+    var edgeH by remember { mutableIntStateOf(Prefs.edgeHeightPercent(ctx)) }
+    var effect by remember { mutableIntStateOf(Prefs.touchEffectType(ctx)) }
     fun applyNow() = WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
     var fps by remember { mutableIntStateOf(Prefs.fps(ctx)) }
     var skipDark by remember { mutableStateOf(Prefs.autoSkipDark(ctx)) }
@@ -81,6 +83,21 @@ fun SettingsScreen() {
                 applyNow()
             }
             if (touch) {
+                ChipChoice(
+                    stringResource(R.string.settings_touch_type),
+                    listOf(
+                        stringResource(R.string.effect_ripple) to 0,
+                        stringResource(R.string.effect_rays) to 1,
+                        stringResource(R.string.effect_sparks) to 2,
+                        stringResource(R.string.effect_kaleido) to 3,
+                        stringResource(R.string.effect_random) to 4,
+                    ),
+                    effect,
+                ) {
+                    effect = it
+                    Prefs.setTouchEffectType(ctx, it)
+                    applyNow()
+                }
                 ChoiceRow(
                     stringResource(R.string.settings_touch_strength),
                     listOf(
@@ -115,6 +132,22 @@ fun SettingsScreen() {
                 edgesOn = it
                 Prefs.setDarkenEdges(ctx, it)
                 applyNow()
+            }
+            if (edgesOn) {
+                ChoiceRow(
+                    stringResource(R.string.settings_edge_height),
+                    listOf(
+                        stringResource(R.string.height_low) to 8,
+                        stringResource(R.string.height_medium) to 14,
+                        stringResource(R.string.height_high) to 20,
+                        stringResource(R.string.height_max) to 26,
+                    ),
+                    edgeH,
+                ) {
+                    edgeH = it
+                    Prefs.setEdgeHeightPercent(ctx, it)
+                    applyNow()
+                }
             }
         }
 

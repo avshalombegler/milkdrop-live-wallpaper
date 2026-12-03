@@ -101,6 +101,14 @@ object Prefs {
     fun darkenEdges(ctx: Context): Boolean = sp(ctx).getBoolean("darken_edges", false)
     fun setDarkenEdges(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("darken_edges", v).apply()
 
+    /** Overlay.TYPE_* (0 ripple, 1 rays, 2 sparks, 3 kaleido, 4 random). */
+    fun touchEffectType(ctx: Context): Int = sp(ctx).getInt("touch_effect_type", 0)
+    fun setTouchEffectType(ctx: Context, v: Int) = sp(ctx).edit().putInt("touch_effect_type", v).apply()
+
+    /** Height of each (top and bottom) dark band, % of screen height. */
+    fun edgeHeightPercent(ctx: Context): Int = sp(ctx).getInt("edge_height_percent", 14)
+    fun setEdgeHeightPercent(ctx: Context, v: Int) = sp(ctx).edit().putInt("edge_height_percent", v).apply()
+
     fun debugOverlay(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_OVERLAY, true)
 
     fun setDebugOverlay(ctx: Context, on: Boolean) {

@@ -15,7 +15,7 @@ import kotlin.math.sin
  * The freeze copy is taken BEFORE these layers, so changing them never alters the frozen frame.
  */
 class Overlay {
-    private class Ripple(val x: Float, val y: Float, val start: Long, val strength: Float)
+    private class Ripple(val x: Float, val y: Float, val start: Long, val strength: Float, val type: Int, val seed: Float)
 
     private val ripples = ArrayList<Ripple>()
     private var lastDragX = -1f
@@ -28,6 +28,9 @@ class Overlay {
     var touchStrength = 1f
     var dim = 0f        // 0..1 over the whole screen
     var edges = 0f      // 0..1 extra darkening of status bar / dock
+    var edgeHeight = 0.14f // band height as a fraction of the screen, same top and bottom
+    /** TYPE_RIPPLE..TYPE_KALEIDO, or TYPE_RANDOM for a different effect on each touch. */
+    var effectType = TYPE_RIPPLE
 
     private var dimProgram = 0
     private var rippleProgram = 0
@@ -56,9 +59,13 @@ class Overlay {
         }
     }
 
+    private var dragType = TYPE_RIPPLE
+
     private fun add(x: Float, y: Float, s: Float) {
         if (ripples.size >= MAX) ripples.removeAt(0)
-        ripples.add(Ripple(x, y, SystemClock.elapsedRealtime(), s))
+        // A new touch picks the effect; the drag trail keeps the same one.
+        if (s >= 1f) dragType = if (effectType == TYPE_RANDOM) (0..3).random() else effectType
+        ripples.add(Ripple(x, y, SystemClock.elapsedRealtime(), s, dragType, Math.random().toFloat()))
     }
 
     /** Synthetic "kick" fed to projectM right after a touch; returns 0 when none is pending. */
@@ -101,15 +108,19 @@ class Overlay {
         if (drawRipples) {
             val now = SystemClock.elapsedRealtime()
             val data = FloatArray(MAX * 4)
+            val types = FloatArray(MAX * 2)
             ripples.forEachIndexed { i, r ->
                 data[i * 4] = r.x
                 data[i * 4 + 1] = r.y
                 data[i * 4 + 2] = (now - r.start) / LIFE_MS.toFloat()
                 data[i * 4 + 3] = r.strength
+                types[i * 2] = r.type.toFloat()
+                types[i * 2 + 1] = r.seed
             }
             GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE) // additive light
             GLES30.glUseProgram(rippleProgram)
             GLES30.glUniform4fv(GLES30.glGetUniformLocation(rippleProgram, "uR"), MAX, data, 0)
+            GLES30.glUniform2fv(GLES30.glGetUniformLocation(rippleProgram, "uT"), MAX, types, 0)
             GLES30.glUniform1i(GLES30.glGetUniformLocation(rippleProgram, "uCount"), ripples.size)
             GLES30.glUniform1f(GLES30.glGetUniformLocation(rippleProgram, "uAspect"), width.toFloat() / height)
             GLES30.glUniform1f(GLES30.glGetUniformLocation(rippleProgram, "uStrength"), 0.45f + 0.35f * touchStrength)
@@ -121,6 +132,7 @@ class Overlay {
             GLES30.glUseProgram(dimProgram)
             GLES30.glUniform1f(GLES30.glGetUniformLocation(dimProgram, "uDim"), dim)
             GLES30.glUniform1f(GLES30.glGetUniformLocation(dimProgram, "uEdge"), edges)
+            GLES30.glUniform1f(GLES30.glGetUniformLocation(dimProgram, "uEdgeH"), edgeHeight)
             GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         }
 
@@ -170,6 +182,11 @@ class Overlay {
         const val DOWN = 0
         const val MOVE = 1
         const val UP = 2
+        const val TYPE_RIPPLE = 0
+        const val TYPE_RAYS = 1
+        const val TYPE_SPARKS = 2
+        const val TYPE_KALEIDO = 3
+        const val TYPE_RANDOM = 4
         private const val MAX = 12
         private const val LIFE_MS = 1100L
 
@@ -187,39 +204,92 @@ precision mediump float;
 in vec2 uv;
 uniform float uDim;
 uniform float uEdge;
+uniform float uEdgeH;
 out vec4 color;
 void main() {
-    float top = smoothstep(0.86, 1.0, uv.y);
-    float bottom = 1.0 - smoothstep(0.0, 0.22, uv.y);
+    // Symmetric bands: darkest at the screen edge, fading out over uEdgeH.
+    float top = 1.0 - smoothstep(0.0, uEdgeH, 1.0 - uv.y);
+    float bottom = 1.0 - smoothstep(0.0, uEdgeH, uv.y);
     float edge = uEdge * 0.75 * max(top, bottom);
     float a = 1.0 - (1.0 - uDim) * (1.0 - edge);
     color = vec4(0.0, 0.0, 0.0, a);
 }"""
 
-        // Expanding glowing rings with a fading core; xy = position, z = age 0..1, w = strength.
+        // Touch effects; per touch: uR = (x, y, age 0..1, strength), uT = (type, seed).
+        //  0 ripple: expanding ring   1 rays: starburst of light beams
+        //  2 sparks: particle burst   3 kaleido: ripple mirrored 6x around the screen centre
         private const val RIPPLE_FS = """#version 300 es
 precision mediump float;
 in vec2 uv;
 uniform vec4 uR[12];
+uniform vec2 uT[12];
 uniform int uCount;
 uniform float uAspect;
 uniform float uStrength;
 out vec4 color;
+
+float hash(float n) { return fract(sin(n) * 43758.5453); }
+
+float ripple(vec2 d, float t, float s) {
+    float dist = length(d);
+    float rad = 0.015 + t * 0.22 * s;
+    float w = 0.008 + 0.018 * t;
+    float ring = exp(-pow((dist - rad) / w, 2.0));
+    float core = exp(-pow(dist / 0.025, 2.0)) * (1.0 - t);
+    return ring * 0.9 + core * 0.5;
+}
+
+float rays(vec2 d, float t, float s, float seed) {
+    float dist = length(d);
+    float ang = atan(d.y, d.x);
+    float beam = pow(abs(cos(ang * 4.0 + seed * 6.2832 + t * 0.6)), 60.0);
+    float len = 0.05 + 0.4 * t * s;
+    float fall = exp(-dist / len) * smoothstep(0.0, 0.015, dist);
+    float core = exp(-pow(dist / 0.03, 2.0));
+    return beam * fall * 1.8 + core * (1.0 - t) * 0.8;
+}
+
+float sparks(vec2 d, float t, float s, float seed) {
+    float acc = 0.0;
+    for (int k = 0; k < 12; k++) {
+        float fk = float(k);
+        float a = hash(fk * 12.9898 + seed * 78.233) * 6.2832;
+        float sp = (0.10 + 0.20 * hash(fk * 4.1414 + seed * 17.13)) * s;
+        vec2 p = vec2(cos(a), sin(a)) * sp * t;
+        p.y -= 0.10 * t * t;
+        float dd = length(d - p);
+        acc += exp(-pow(dd / 0.006, 2.0)) * 1.5 + exp(-pow(dd / 0.018, 2.0)) * 0.35;
+    }
+    return acc;
+}
+
 void main() {
     vec3 acc = vec3(0.0);
+    vec2 scale = vec2(uAspect, 1.0);
     for (int i = 0; i < 12; i++) {
         if (i >= uCount) break;
         vec4 r = uR[i];
+        int type = int(uT[i].x + 0.5);
+        float seed = uT[i].y;
         float t = clamp(r.z, 0.0, 1.0);
-        vec2 d = uv - r.xy;
-        d.x *= uAspect;
-        float dist = length(d);
-        float rad = 0.015 + t * 0.22 * r.w;
-        float w = 0.008 + 0.018 * t;
-        float ring = exp(-pow((dist - rad) / w, 2.0));
-        float core = exp(-pow(dist / 0.025, 2.0)) * (1.0 - t);
         float fade = (1.0 - t) * (1.0 - t);
-        acc += (ring * 0.9 + core * 0.5) * fade * r.w * vec3(0.85 + 0.15 * sin(6.0 * t), 0.8, 1.0);
+        vec2 d = (uv - r.xy) * scale;
+        if (type == 1) {
+            acc += rays(d, t, r.w, seed) * fade * r.w * vec3(1.0, 0.85, 0.55);
+        } else if (type == 2) {
+            acc += sparks(d, t, r.w, seed) * fade * r.w * vec3(1.0, 0.7, 0.85);
+        } else if (type == 3) {
+            vec2 c = vec2(0.5, 0.5);
+            vec2 q = (r.xy - c) * scale;
+            vec2 pp = (uv - c) * scale;
+            for (int m = 0; m < 6; m++) {
+                float a = float(m) * 1.0472;
+                vec2 qr = vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
+                acc += ripple(pp - qr, t, r.w) * fade * r.w * 0.75 * vec3(0.55, 0.9, 1.0);
+            }
+        } else {
+            acc += ripple(d, t, r.w) * fade * r.w * vec3(0.85 + 0.15 * sin(6.0 * t), 0.8, 1.0);
+        }
     }
     color = vec4(acc * uStrength, 1.0);
 }"""

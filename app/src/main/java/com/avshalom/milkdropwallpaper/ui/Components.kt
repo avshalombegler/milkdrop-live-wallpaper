@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.avshalom.milkdropwallpaper.ui
 
@@ -123,5 +123,23 @@ fun NavRow(title: String, subtitle: String? = null, onClick: () -> Unit) {
             }
         }
         Icon(painterResource(R.drawable.ic_chevron), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Single choice shown as chips that wrap to several lines (for longer labels). */
+@Composable
+fun <T> ChipChoice(title: String, options: List<Pair<String, T>>, selected: T, onSelect: (T) -> Unit) {
+    Column(Modifier.padding(vertical = 8.dp)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((label, value) in options) {
+                androidx.compose.material3.FilterChip(
+                    selected = value == selected,
+                    onClick = { onSelect(value) },
+                    label = { Text(label) },
+                )
+            }
+        }
     }
 }

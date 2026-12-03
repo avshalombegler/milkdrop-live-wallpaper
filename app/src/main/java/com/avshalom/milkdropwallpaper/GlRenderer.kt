@@ -175,6 +175,8 @@ class GlRenderer(
         overlay.touchStrength = Prefs.touchStrength(ctx)
         overlay.dim = if (Prefs.dimEnabled(ctx)) Prefs.dimPercent(ctx) / 100f else 0f
         overlay.edges = if (Prefs.darkenEdges(ctx)) 1f else 0f
+        overlay.edgeHeight = Prefs.edgeHeightPercent(ctx) / 100f
+        overlay.effectType = Prefs.touchEffectType(ctx)
         if (pm == 0L) return
         ProjectMNative.setFps(pm, targetFps)
         val duration = Prefs.presetDurationSec(ctx).toDouble()
