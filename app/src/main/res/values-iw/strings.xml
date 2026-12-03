@@ -7,8 +7,8 @@
     <string name="milkdrop_wallpaper_description">פריסטים של MilkDrop ‏(projectM) שמגיבים למוזיקה מהאפליקציות שבחרת, וקופאים כשהניגון נעצר.</string>
     <string name="widget_next_label">פריסט הבא</string>
     <string name="widget_next_desc">מעבר לפריסט הבא בטפט MilkDrop</string>
-    <string name="widget_row_label">פקדי פריסט MilkDrop</string>
-    <string name="widget_row_desc">כפתורי פריסט קודם, נעילה, אל תציג שוב, אהבתי ופריסט הבא</string>
+    <string name="widget_row_label">MilkDrop · 3 כפתורים</string>
+    <string name="widget_row_desc">כפתורי אל תציג שוב, אהבתי ופריסט הבא</string>
     <string name="widget_favorite">אהבתי</string>
     <string name="widget_hide">אל תציג שוב</string>
     <string name="widget_inactive">טפט MilkDrop לא פעיל</string>
@@ -65,8 +65,8 @@
     <string name="settings_low_battery">הקפא כשהסוללה נמוכה (לא בזמן טעינה)</string>
     <string name="never">אף פעם</string>
     <string name="settings_shortcuts">ווידג\'טים וקיצורים</string>
-    <string name="settings_add_small_widget">הוסף ווידג\'ט \"פריסט הבא\" (1×1)</string>
-    <string name="settings_add_row_widget">הוסף ווידג\'ט שורת כפתורים (3×1)</string>
+    <string name="settings_add_small_widget">הוסף ווידג\'ט \"פריסט הבא\" (\u200E1×1\u200E)</string>
+    <string name="settings_add_row_widget">הוסף ווידג\'ט 3 כפתורים (\u200E3×1\u200E)</string>
     <string name="settings_add_tile">הוסף אריח להגדרות המהירות</string>
     <string name="settings_widgets_manual">לחיצה ארוכה על מסך הבית › ווידג\'טים › טפט MilkDrop.</string>
     <string name="settings_wallpaper">טפט</string>
@@ -110,4 +110,7 @@
     <string name="height_max">מקסימלי</string>
     <string name="widget_previous">פריסט קודם</string>
     <string name="widget_lock">נעילת פריסט</string>
+    <string name="widget_controls_label">MilkDrop · 5 כפתורים</string>
+    <string name="widget_controls_desc">כפתורי פריסט קודם, נעילה, אל תציג שוב, אהבתי ופריסט הבא</string>
+    <string name="settings_add_controls_widget">הוסף ווידג\'ט 5 כפתורים (\u200E4×1\u200E)</string>
 </resources>

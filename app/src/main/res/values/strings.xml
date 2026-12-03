@@ -7,8 +7,8 @@
     <string name="milkdrop_wallpaper_description">MilkDrop presets (projectM) that react to music from the apps you allow, and freeze when playback stops.</string>
     <string name="widget_next_label">Next preset</string>
     <string name="widget_next_desc">Switch the MilkDrop wallpaper to the next preset</string>
-    <string name="widget_row_label">MilkDrop preset controls</string>
-    <string name="widget_row_desc">Previous, lock, never show, favorite and next preset buttons</string>
+    <string name="widget_row_label">MilkDrop · 3 buttons</string>
+    <string name="widget_row_desc">Never show, favorite and next preset buttons</string>
     <string name="widget_favorite">Favorite</string>
     <string name="widget_hide">Never show this preset</string>
     <string name="widget_inactive">MilkDrop wallpaper is not active</string>
@@ -65,8 +65,8 @@
     <string name="settings_low_battery">Freeze on low battery (not while charging)</string>
     <string name="never">Never</string>
     <string name="settings_shortcuts">Widgets &amp; shortcuts</string>
-    <string name="settings_add_small_widget">Add “Next preset” widget (1×1)</string>
-    <string name="settings_add_row_widget">Add button row widget (3×1)</string>
+    <string name="settings_add_small_widget">Add “Next preset” widget (\u200E1×1\u200E)</string>
+    <string name="settings_add_row_widget">Add 3-button widget (\u200E3×1\u200E)</string>
     <string name="settings_add_tile">Add Quick Settings tile</string>
     <string name="settings_widgets_manual">Long-press the home screen › Widgets › MilkDrop Wallpaper.</string>
     <string name="settings_wallpaper">Wallpaper</string>
@@ -110,4 +110,7 @@
     <string name="height_max">Max</string>
     <string name="widget_previous">Previous preset</string>
     <string name="widget_lock">Lock preset</string>
+    <string name="widget_controls_label">MilkDrop · 5 buttons</string>
+    <string name="widget_controls_desc">Previous, lock, never show, favorite and next preset buttons</string>
+    <string name="settings_add_controls_widget">Add 5-button widget (\u200E4×1\u200E)</string>
 </resources>

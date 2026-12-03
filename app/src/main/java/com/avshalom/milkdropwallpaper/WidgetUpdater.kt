@@ -12,6 +12,8 @@ import android.widget.RemoteViews
 
 /** Builds and refreshes both home-screen widgets. */
 object WidgetUpdater {
+    const val WIDE_MIN_DP = 330f
+
 
     fun updateAll(ctx: Context) {
         val mgr = AppWidgetManager.getInstance(ctx)
@@ -19,18 +21,27 @@ object WidgetUpdater {
         if (small.isNotEmpty()) mgr.updateAppWidget(small, smallViews(ctx))
         val row = mgr.getAppWidgetIds(ComponentName(ctx, PresetRowWidget::class.java))
         if (row.isNotEmpty()) mgr.updateAppWidget(row, rowViews(ctx))
+        val controls = mgr.getAppWidgetIds(ComponentName(ctx, PresetControlsWidget::class.java))
+        if (controls.isNotEmpty()) mgr.updateAppWidget(controls, controlsViews(ctx))
     }
 
     fun smallViews(ctx: Context) = RemoteViews(ctx.packageName, R.layout.widget_next).apply {
         setOnClickPendingIntent(R.id.widget_root, action(ctx, WidgetActionReceiver.ACTION_NEXT))
     }
 
-    /** Android 12+: the launcher picks the layout that fits the widget's current size. */
-    fun rowViews(ctx: Context): RemoteViews {
-        val narrow = rowLayout(ctx, R.layout.widget_row, wide = false)
-        if (Build.VERSION.SDK_INT < 31) return narrow
+    /** 3x1 widget: never show / favorite / next. */
+    fun rowViews(ctx: Context): RemoteViews = rowLayout(ctx, R.layout.widget_row, wide = false)
+
+    /**
+     * 4x1 widget: previous / lock / never show / favorite / next. On Android 12+ the launcher
+     * picks the layout by the widget's current width, so shrinking it falls back to 3 buttons.
+     * One cell on this phone is ~100 dp wide, so 4 cells start at ~340 dp.
+     */
+    fun controlsViews(ctx: Context): RemoteViews {
         val wide = rowLayout(ctx, R.layout.widget_row_wide, wide = true)
-        return RemoteViews(mapOf(SizeF(150f, 40f) to narrow, SizeF(250f, 40f) to wide))
+        if (Build.VERSION.SDK_INT < 31) return wide
+        val narrow = rowLayout(ctx, R.layout.widget_row, wide = false)
+        return RemoteViews(mapOf(SizeF(150f, 40f) to narrow, SizeF(WIDE_MIN_DP, 40f) to wide))
     }
 
     private fun rowLayout(ctx: Context, layout: Int, wide: Boolean) = RemoteViews(ctx.packageName, layout).apply {

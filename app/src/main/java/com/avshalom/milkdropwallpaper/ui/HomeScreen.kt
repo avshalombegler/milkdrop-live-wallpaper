@@ -50,7 +50,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.avshalom.milkdropwallpaper.AppActions
+import com.avshalom.milkdropwallpaper.Prefs
 import com.avshalom.milkdropwallpaper.PresetLibrary
+import com.avshalom.milkdropwallpaper.WidgetUpdater
 import com.avshalom.milkdropwallpaper.R
 import com.avshalom.milkdropwallpaper.VisualizerActivity
 import com.avshalom.milkdropwallpaper.WallpaperCommands
@@ -114,6 +116,8 @@ private fun PresetCard(tick: Long, active: Boolean) {
     val running = active && WallpaperStatus.engineRunning && path.endsWith(".milk")
     var favVersion by remember { mutableIntStateOf(0) }
     val isFav = remember(tick, favVersion, path) { running && PresetLibrary.isFavorite(ctx, path) }
+    var lockVersion by remember { mutableIntStateOf(0) }
+    val locked = remember(tick, lockVersion) { Prefs.presetLocked(ctx) }
     val thumbVersion = WallpaperStatus.thumbnailVersion
     val thumb = remember(thumbVersion) {
         val f = WallpaperStatus.thumbnailFile(ctx)
@@ -160,9 +164,24 @@ private fun PresetCard(tick: Long, active: Boolean) {
             }
         }
         Spacer(Modifier.height(18.dp))
-        // Fixed physical order in every language: left = never show, middle = favorite, right = next.
+        // Fixed physical order in every language, same as the 4x1 widget:
+        // previous, lock, never show, favorite, next.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                BigButton(R.drawable.ic_skip_previous, stringResource(R.string.widget_previous), enabled = running) {
+                    WallpaperCommands.send(WallpaperCommands.Cmd.PREVIOUS_PRESET)
+                }
+                BigButton(
+                    if (locked) R.drawable.ic_lock else R.drawable.ic_lock_open,
+                    stringResource(R.string.widget_lock),
+                    enabled = running,
+                    active = locked,
+                ) {
+                    Prefs.setPresetLocked(ctx, !locked)
+                    lockVersion++
+                    WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
+                    WidgetUpdater.updateAll(ctx)
+                }
                 BigButton(R.drawable.ic_block, stringResource(R.string.widget_hide), enabled = running) {
                     PresetLibrary.hide(ctx, path)
                     WallpaperCommands.send(WallpaperCommands.Cmd.HIDE_CURRENT)
@@ -184,15 +203,20 @@ private fun PresetCard(tick: Long, active: Boolean) {
 }
 
 @Composable
-private fun BigButton(icon: Int, description: String, enabled: Boolean, onClick: () -> Unit) {
+private fun BigButton(icon: Int, description: String, enabled: Boolean, active: Boolean = false, onClick: () -> Unit) {
     FilledTonalIconButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(64.dp),
+        modifier = Modifier.size(56.dp),
         shape = CircleShape,
-        colors = IconButtonDefaults.filledTonalIconButtonColors(),
+        // Active (locked): inverted colors, like the widget.
+        colors = if (active) {
+            IconButtonDefaults.filledIconButtonColors()
+        } else {
+            IconButtonDefaults.filledTonalIconButtonColors()
+        },
     ) {
-        Icon(painterResource(icon), description, Modifier.size(28.dp))
+        Icon(painterResource(icon), description, Modifier.size(26.dp))
     }
 }
 

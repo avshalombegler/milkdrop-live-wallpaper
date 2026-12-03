@@ -200,6 +200,9 @@ fun SettingsScreen() {
                 NavRow(stringResource(R.string.settings_add_row_widget)) {
                     AppActions.pinWidget(ctx, PresetRowWidget::class.java)
                 }
+                NavRow(stringResource(R.string.settings_add_controls_widget)) {
+                    AppActions.pinWidget(ctx, com.avshalom.milkdropwallpaper.PresetControlsWidget::class.java)
+                }
             } else {
                 Text(stringResource(R.string.settings_widgets_manual), style = MaterialTheme.typography.bodyMedium)
             }

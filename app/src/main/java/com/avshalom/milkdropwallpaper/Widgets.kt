@@ -16,10 +16,27 @@ class NextPresetWidget : AppWidgetProvider() {
     }
 }
 
-/** Button row: 3x1 shows never show / favorite / next; 4x1 and wider adds previous and lock. */
+/** 3x1: never show / favorite / next. */
 class PresetRowWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
         mgr.updateAppWidget(ids, WidgetUpdater.rowViews(ctx))
+    }
+}
+
+/** 4x1: previous / lock / never show / favorite / next (3 buttons when shrunk). */
+class PresetControlsWidget : AppWidgetProvider() {
+    override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
+        mgr.updateAppWidget(ids, WidgetUpdater.controlsViews(ctx))
+    }
+
+    override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, options: android.os.Bundle) {
+        // Logged to tune WIDE_MIN_DP against the sizes this launcher reports.
+        android.util.Log.i(
+            "MilkdropWidget",
+            "size: min ${options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)}" +
+                " max ${options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)} dp",
+        )
+        mgr.updateAppWidget(id, WidgetUpdater.controlsViews(ctx))
     }
 }
 

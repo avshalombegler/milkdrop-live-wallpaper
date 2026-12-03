@@ -144,6 +144,18 @@
         </receiver>
 
         <receiver
+            android:name=".PresetControlsWidget"
+            android:exported="true"
+            android:label="@string/widget_controls_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_controls_info" />
+        </receiver>
+
+        <receiver
             android:name=".WidgetActionReceiver"
             android:exported="false" />
 
