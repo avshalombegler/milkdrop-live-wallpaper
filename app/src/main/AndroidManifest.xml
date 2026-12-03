@@ -27,6 +27,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:theme="@style/AppTheme" />
 
         <!-- One launcher entry per app icon; exactly one is enabled (AppIcons). -->

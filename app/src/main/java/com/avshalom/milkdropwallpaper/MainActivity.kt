@@ -4,6 +4,7 @@ package com.avshalom.milkdropwallpaper
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,9 @@ private enum class Tab(val label: Int, val icon: Int) {
 private fun MilkdropApp() {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     val tick by rememberTick()
+
+    // Back from another tab returns to Home; back on Home leaves the app.
+    BackHandler(enabled = tab != Tab.HOME) { tab = Tab.HOME }
 
     Scaffold(
         topBar = {
