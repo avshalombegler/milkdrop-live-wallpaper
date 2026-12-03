@@ -39,7 +39,7 @@ fun SettingsScreen() {
     var dimPct by remember { mutableIntStateOf(Prefs.dimPercent(ctx)) }
     var edgesOn by remember { mutableStateOf(Prefs.darkenEdges(ctx)) }
     var edgeH by remember { mutableIntStateOf(Prefs.edgeHeightPercent(ctx)) }
-    var effect by remember { mutableIntStateOf(Prefs.touchEffectType(ctx)) }
+    var effect by remember { mutableIntStateOf(Prefs.touchEffectType(ctx).let { if (it == 2) 0 else it }) }
     fun applyNow() = WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
     var fps by remember { mutableIntStateOf(Prefs.fps(ctx)) }
     var skipDark by remember { mutableStateOf(Prefs.autoSkipDark(ctx)) }
@@ -88,7 +88,6 @@ fun SettingsScreen() {
                     listOf(
                         stringResource(R.string.effect_ripple) to 0,
                         stringResource(R.string.effect_rays) to 1,
-                        stringResource(R.string.effect_sparks) to 2,
                         stringResource(R.string.effect_kaleido) to 3,
                         stringResource(R.string.effect_random) to 4,
                     ),

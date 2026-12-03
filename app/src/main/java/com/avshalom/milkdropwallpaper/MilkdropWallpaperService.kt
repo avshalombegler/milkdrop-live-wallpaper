@@ -95,19 +95,42 @@ class MilkdropWallpaperService : WallpaperService() {
         }
 
 
+        private var downX = 0f
+        private var downY = 0f
+        private var swiping = false
+
+        /**
+         * Taps come from the launcher's COMMAND_TAP (sent only for taps on empty space, so
+         * tapping an icon or a widget does not trigger an effect). Raw touches are used only
+         * for swipes, which leave a trail.
+         */
         override fun onTouchEvent(event: MotionEvent) {
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN ->
-                    renderer.touch(Overlay.DOWN, event.x, event.y)
-                MotionEvent.ACTION_POINTER_DOWN -> {
-                    val i = event.actionIndex
-                    renderer.touch(Overlay.DOWN, event.getX(i), event.getY(i))
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.x; downY = event.y; swiping = false
                 }
-                MotionEvent.ACTION_MOVE ->
-                    renderer.touch(Overlay.MOVE, event.x, event.y)
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                    renderer.touch(Overlay.UP, event.x, event.y)
+                MotionEvent.ACTION_MOVE -> {
+                    if (!swiping && Math.hypot((event.x - downX).toDouble(), (event.y - downY).toDouble()) > SWIPE_SLOP_PX) {
+                        swiping = true
+                    }
+                    if (swiping) renderer.touch(Overlay.MOVE, event.x, event.y)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (swiping) renderer.touch(Overlay.UP, event.x, event.y)
+                    swiping = false
+                }
             }
+        }
+
+        override fun onCommand(
+            action: String?, x: Int, y: Int, z: Int, extras: android.os.Bundle?, resultRequested: Boolean,
+        ): android.os.Bundle? {
+            android.util.Log.i("MilkdropEngine", "wallpaper command: $action at $x,$y")
+            if (action == android.app.WallpaperManager.COMMAND_TAP) {
+                renderer.touch(Overlay.DOWN, x.toFloat(), y.toFloat())
+                renderer.touch(Overlay.UP, x.toFloat(), y.toFloat())
+            }
+            return super.onCommand(action, x, y, z, extras, resultRequested)
         }
 
         override fun onDestroy() {
@@ -135,5 +158,9 @@ class MilkdropWallpaperService : WallpaperService() {
 
         private fun hasMic() =
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    }
+
+    companion object {
+        private const val SWIPE_SLOP_PX = 48.0
     }
 }

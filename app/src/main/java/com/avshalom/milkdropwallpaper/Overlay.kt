@@ -29,7 +29,7 @@ class Overlay {
     var dim = 0f        // 0..1 over the whole screen
     var edges = 0f      // 0..1 extra darkening of status bar / dock
     var edgeHeight = 0.14f // band height as a fraction of the screen, same top and bottom
-    /** TYPE_RIPPLE..TYPE_KALEIDO, or TYPE_RANDOM for a different effect on each touch. */
+    /** TYPE_RIPPLE, TYPE_RAYS, TYPE_KALEIDO, or TYPE_RANDOM for a different effect on each touch. */
     var effectType = TYPE_RIPPLE
 
     private var dimProgram = 0
@@ -61,10 +61,16 @@ class Overlay {
 
     private var dragType = TYPE_RIPPLE
 
+    private fun pickType(): Int = when (effectType) {
+        TYPE_RANDOM -> listOf(TYPE_RIPPLE, TYPE_RAYS, TYPE_KALEIDO).random()
+        TYPE_RIPPLE, TYPE_RAYS, TYPE_KALEIDO -> effectType
+        else -> TYPE_RIPPLE // the removed "sparks" setting
+    }
+
     private fun add(x: Float, y: Float, s: Float) {
         if (ripples.size >= MAX) ripples.removeAt(0)
         // A new touch picks the effect; the drag trail keeps the same one.
-        if (s >= 1f) dragType = if (effectType == TYPE_RANDOM) (0..3).random() else effectType
+        if (s >= 1f || lastDragX < 0) dragType = pickType()
         ripples.add(Ripple(x, y, SystemClock.elapsedRealtime(), s, dragType, Math.random().toFloat()))
     }
 
@@ -184,7 +190,6 @@ class Overlay {
         const val UP = 2
         const val TYPE_RIPPLE = 0
         const val TYPE_RAYS = 1
-        const val TYPE_SPARKS = 2
         const val TYPE_KALEIDO = 3
         const val TYPE_RANDOM = 4
         private const val MAX = 12
@@ -217,7 +222,7 @@ void main() {
 
         // Touch effects; per touch: uR = (x, y, age 0..1, strength), uT = (type, seed).
         //  0 ripple: expanding ring   1 rays: starburst of light beams
-        //  2 sparks: particle burst   3 kaleido: ripple mirrored 6x around the screen centre
+        //  3 kaleido: ripple mirrored 6x around the screen centre (2 was "sparks", removed: too heavy)
         private const val RIPPLE_FS = """#version 300 es
 precision mediump float;
 in vec2 uv;
@@ -227,8 +232,6 @@ uniform int uCount;
 uniform float uAspect;
 uniform float uStrength;
 out vec4 color;
-
-float hash(float n) { return fract(sin(n) * 43758.5453); }
 
 float ripple(vec2 d, float t, float s) {
     float dist = length(d);
@@ -249,20 +252,6 @@ float rays(vec2 d, float t, float s, float seed) {
     return beam * fall * 1.8 + core * (1.0 - t) * 0.8;
 }
 
-float sparks(vec2 d, float t, float s, float seed) {
-    float acc = 0.0;
-    for (int k = 0; k < 12; k++) {
-        float fk = float(k);
-        float a = hash(fk * 12.9898 + seed * 78.233) * 6.2832;
-        float sp = (0.10 + 0.20 * hash(fk * 4.1414 + seed * 17.13)) * s;
-        vec2 p = vec2(cos(a), sin(a)) * sp * t;
-        p.y -= 0.10 * t * t;
-        float dd = length(d - p);
-        acc += exp(-pow(dd / 0.006, 2.0)) * 1.5 + exp(-pow(dd / 0.018, 2.0)) * 0.35;
-    }
-    return acc;
-}
-
 void main() {
     vec3 acc = vec3(0.0);
     vec2 scale = vec2(uAspect, 1.0);
@@ -276,8 +265,6 @@ void main() {
         vec2 d = (uv - r.xy) * scale;
         if (type == 1) {
             acc += rays(d, t, r.w, seed) * fade * r.w * vec3(1.0, 0.85, 0.55);
-        } else if (type == 2) {
-            acc += sparks(d, t, r.w, seed) * fade * r.w * vec3(1.0, 0.7, 0.85);
         } else if (type == 3) {
             vec2 c = vec2(0.5, 0.5);
             vec2 q = (r.xy - c) * scale;
