@@ -2,6 +2,7 @@ package com.avshalom.milkdropwallpaper
 
 import android.content.Context
 import java.io.File
+import kotlin.random.Random
 
 /** Favorites / hidden presets, keyed by path relative to the preset folder (e.g. "Fractal/x.milk"). */
 object PresetLibrary {
@@ -96,37 +97,40 @@ object PresetLibrary {
     fun playableFiles(ctx: Context): Array<String> = selection(ctx).files
 
     /**
-     * The order the wallpaper plays the selection in: category first, then a preset from it,
-     * so every category gets the same share of screen time however many presets it holds.
-     * Each round visits every category once in random order; a category that runs out of
-     * presets reshuffles and starts over. The list repeats presets of small categories and
-     * is played sequentially (projectM's own shuffle is off).
+     * The order the wallpaper plays the selection in: category first, then a preset from it.
+     * A category's share of screen time grows with the square root of its size, so a large
+     * category gets more time than a small one but does not take over (e.g. 943 presets next
+     * to ten categories of 50 get ~30% instead of ~65%). Categories are interleaved with a
+     * smooth weighted round-robin; within a category presets are shuffled and reshuffled when
+     * used up. The list repeats presets and is played sequentially (projectM's shuffle is off).
      */
     fun playOrder(ctx: Context): Array<String> {
         val files = playableFiles(ctx)
         val base = PresetInstaller.presetDir(ctx).absolutePath + "/"
-        val groups = files.groupBy { topCategory(it.removePrefix(base)) }.values.toList()
+        val groups = files.groupBy { topCategory(it.removePrefix(base)) }.values.toList().shuffled()
         if (groups.size <= 1) return files.toList().shuffled().toTypedArray()
 
-        val rounds = minOf(groups.maxOf { it.size }, MAX_PLAY_ORDER / groups.size)
+        val weights = groups.map { Math.sqrt(it.size.toDouble()) }
+        val totalWeight = weights.sum()
+        // Long enough for every preset of every category to come up at least once.
+        val length = groups.indices.maxOf { Math.ceil(groups[it].size * totalWeight / weights[it]).toInt() }
+            .coerceAtMost(MAX_PLAY_ORDER)
+
         val queues = groups.map { it.shuffled().toMutableList() }
         val next = IntArray(groups.size)
-        val order = ArrayList<String>(rounds * groups.size)
-        var lastGroup = -1
-        repeat(rounds) {
-            val visit = groups.indices.shuffled().toMutableList()
-            // Avoid the same category twice in a row across a round boundary.
-            if (visit[0] == lastGroup) visit.add(visit.removeAt(0))
-            for (g in visit) {
-                if (next[g] == queues[g].size) {
-                    val last = queues[g].last()
-                    queues[g].shuffle()
-                    if (queues[g].size > 1 && queues[g][0] == last) queues[g].add(queues[g].removeAt(0))
-                    next[g] = 0
-                }
-                order.add(queues[g][next[g]++])
+        val current = DoubleArray(groups.size) { Random.nextDouble() * weights[it] }
+        val order = ArrayList<String>(length)
+        repeat(length) {
+            for (g in groups.indices) current[g] += weights[g]
+            val g = groups.indices.maxBy { current[it] }
+            current[g] -= totalWeight
+            if (next[g] == queues[g].size) {
+                val last = queues[g].last()
+                queues[g].shuffle()
+                if (queues[g].size > 1 && queues[g][0] == last) queues[g].add(queues[g].removeAt(0))
+                next[g] = 0
             }
-            lastGroup = visit.last()
+            order.add(queues[g][next[g]++])
         }
         return order.toTypedArray()
     }

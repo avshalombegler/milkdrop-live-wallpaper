@@ -18,7 +18,7 @@ playing on your phone, and **freezes on the last frame** the moment playback sto
 **Wallpaper**
 - 500 MilkDrop presets from [Cream of the Crop](https://github.com/projectM-visualizer/presets-cream-of-the-crop), 50 per category, plus the standard texture pack.
 - 943 presets from **Isosceles Mashups 2024** as their own category.
-- Category-balanced playback: a category is picked first, then a preset from it, so a large category does not take over.
+- Category-weighted playback: a category is picked first (weighted by the square root of its size), then a preset from it, so a large category gets more time without taking over.
 - Reacts to the system audio mix while an **allowed app** plays (Spotify, YouTube Music, a local player…); per-app allowlist; apps you never use can be removed from the list.
 - **Instant freeze** on pause / stop: no rendering, audio capture off. The frozen frame survives unlock and rotation.
 - 30 or 60 fps, vsync-driven. Works on the lock screen too.
