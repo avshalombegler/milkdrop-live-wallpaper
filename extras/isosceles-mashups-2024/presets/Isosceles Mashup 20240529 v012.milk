@@ -1,0 +1,461 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=2
+PSVERSION_WARP=2
+PSVERSION_COMP=0
+[preset00]
+fRating=5.000000
+fGammaAdj=2.000
+fDecay=0.925
+fVideoEchoZoom=1.007
+fVideoEchoAlpha=0.000
+nVideoEchoOrientation=3
+nWaveMode=1
+bAdditiveWaves=0
+bWaveDots=0
+bWaveThick=1
+bModWaveAlphaByVolume=0
+bMaximizeWaveColor=0
+bTexWrap=1
+bDarkenCenter=0
+bRedBlueStereo=0
+bBrighten=0
+bDarken=0
+bSolarize=0
+bInvert=0
+fWaveAlpha=0.000
+fWaveScale=1.616
+fWaveSmoothing=0.000
+fWaveParam=0.200
+fModWaveAlphaStart=1.000
+fModWaveAlphaEnd=1.000
+fWarpAnimSpeed=1.000
+fWarpScale=1.331
+fZoomExponent=1.00000
+fShader=0.000
+zoom=13.29089
+rot=0.00000
+cx=0.500
+cy=0.500
+dx=0.00000
+dy=0.00000
+warp=0.00826
+sx=1.00000
+sy=1.00000
+wave_r=1.000
+wave_g=0.000
+wave_b=0.650
+wave_x=0.500
+wave_y=0.500
+ob_size=0.005
+ob_r=1.000
+ob_g=1.000
+ob_b=1.000
+ob_a=1.000
+ib_size=0.000
+ib_r=0.000
+ib_g=1.000
+ib_b=0.000
+ib_a=1.000
+nMotionVectorsX=1.000
+nMotionVectorsY=1.000
+mv_dx=0.000
+mv_dy=0.000
+mv_l=0.900
+mv_r=1.000
+mv_g=1.000
+mv_b=1.000
+mv_a=0.000
+b1n=0.000
+b2n=0.000
+b3n=0.000
+b1x=1.000
+b2x=1.000
+b3x=1.000
+b1ed=0.250
+wavecode_0_enabled=1
+wavecode_0_samples=512
+wavecode_0_sep=256
+wavecode_0_bSpectrum=1
+wavecode_0_bUseDots=0
+wavecode_0_bDrawThick=0
+wavecode_0_bAdditive=0
+wavecode_0_scaling=1.00000
+wavecode_0_smoothing=0.80000
+wavecode_0_r=1.000
+wavecode_0_g=1.000
+wavecode_0_b=1.000
+wavecode_0_a=0.300
+wave_0_per_point1=sw = (1-sw)*above(sample,0);
+wave_0_per_point2=
+wave_0_per_point3=osa = sample*above(sample,0);
+wave_0_per_point4=
+wave_0_per_point5=mod = pow(value1*2,2)*sign(value1)*.5;
+wave_0_per_point6=
+wave_0_per_point7=mod = value1;
+wave_0_per_point8=mod = mod*sw;
+wave_0_per_point9=
+wave_0_per_point10=y = if(sw,osa,sample*.5+.25);
+wave_0_per_point11=y = sample*.5+.25;
+wave_0_per_point12=y = (y-0.5)/(q32) + 0.5;
+wave_0_per_point13=x = .5 - mod*.5;
+wave_0_per_point14=
+wave_0_per_point15=osa = sample;
+wave_0_per_point16=
+wave_0_per_point17=mo = 3.7 + mod*6 + q1;
+wave_0_per_point18=
+wave_0_per_point19=r = .5 + sin(q8*.9 +mo)*.5;
+wave_0_per_point20=g = .5 + sin(q8*.89+mo + 1.5472)*.5;
+wave_0_per_point21=b = .5 + sin(q8*.88+mo + 2.8944)*.5;
+wave_0_per_point22=
+wave_0_per_point23=//a = 3 - abs(mod)*12;
+wave_0_per_point24=//a = 3-sw;
+wave_0_per_point25=//a = max(0,min(a,1));
+wavecode_1_enabled=1
+wavecode_1_samples=512
+wavecode_1_sep=256
+wavecode_1_bSpectrum=1
+wavecode_1_bUseDots=0
+wavecode_1_bDrawThick=0
+wavecode_1_bAdditive=0
+wavecode_1_scaling=1.00000
+wavecode_1_smoothing=0.80000
+wavecode_1_r=1.000
+wavecode_1_g=1.000
+wavecode_1_b=1.000
+wavecode_1_a=0.300
+wave_1_per_point1=sw = (1-sw)*below(sample,1);
+wave_1_per_point2=
+wave_1_per_point3=osa = sample*above(sample,0);
+wave_1_per_point4=
+wave_1_per_point5=mod = pow(value2*2,2)*sign(value2)*.5;
+wave_1_per_point6=
+wave_1_per_point7=mod = value2;
+wave_1_per_point8=mod = mod*sw;
+wave_1_per_point9=
+wave_1_per_point10=y = if(sw,osa,sample*.5+.25);
+wave_1_per_point11=y = sample*.5+.25;
+wave_1_per_point12=y = (y-0.5)/(q32) + 0.5;
+wave_1_per_point13=x = .5 + mod*.5;
+wave_1_per_point14=
+wave_1_per_point15=osa = sample;
+wave_1_per_point16=
+wave_1_per_point17=mo = 3.7 + mod*6 + q1;
+wave_1_per_point18=
+wave_1_per_point19=r = .5 + sin(q8*.95+mo)*.5;
+wave_1_per_point20=g = .5 + sin(q8*.96+mo + 1.5472)*.5;
+wave_1_per_point21=b = .5 + sin(q8*.97+mo + 2.8944)*.5;
+wave_1_per_point22=
+wave_1_per_point23=//a = 3 - abs(mod)*12;
+wave_1_per_point24=//a = 3-sw;
+wave_1_per_point25=//a = max(0,min(a,1));
+wavecode_2_enabled=0
+wavecode_2_samples=512
+wavecode_2_sep=256
+wavecode_2_bSpectrum=1
+wavecode_2_bUseDots=0
+wavecode_2_bDrawThick=0
+wavecode_2_bAdditive=0
+wavecode_2_scaling=1.00000
+wavecode_2_smoothing=0.80000
+wavecode_2_r=1.000
+wavecode_2_g=1.000
+wavecode_2_b=1.000
+wavecode_2_a=1.000
+wave_2_per_point1=sw = (1-sw)*below(sample,1);
+wave_2_per_point2=
+wave_2_per_point3=osa = sample*above(sample,0);
+wave_2_per_point4=
+wave_2_per_point5=//mod = pow((value1-value2)*2,2)*sign(value1-value2)*.5;
+wave_2_per_point6=
+wave_2_per_point7=mod = value2-value1;
+wave_2_per_point8=mod = mod*sw;
+wave_2_per_point9=
+wave_2_per_point10=y = if(sw,osa,sample);
+wave_2_per_point11=y = (1-sample*1.6)*.4+.42;
+wave_2_per_point12=x = 0 + mod*4+.5;
+wave_2_per_point13=
+wave_2_per_point14=//osa = sample;
+wave_2_per_point15=
+wave_2_per_point16=mo = 3.7 + mod*6 + q1;
+wave_2_per_point17=
+wave_2_per_point18=pi23 = 4*asin(-1)*.3333333;
+wave_2_per_point19=runbass = bass*.01+runbass;
+wave_2_per_point20=runtreb = treb*.01+runtreb;
+wave_2_per_point21=runmid  = mid *.01+runmid ;
+wave_2_per_point22=vol = (runbass+runtreb+runmid)*.01;
+wave_2_per_point23=
+wave_2_per_point24=r = (sin(mo*.01 + vol - 0*pi23)+1)*.5;
+wave_2_per_point25=g = (sin(mo*.01 + vol - 1*pi23)+1)*.5;
+wave_2_per_point26=b = (sin(mo*.01 + vol - 2*pi23)+1)*.5;
+wave_2_per_point27=
+wave_2_per_point28=a = 1 - abs(mod)*12;
+wave_2_per_point29=a = 1-sw;
+wave_2_per_point30=a = max(0,min(a,1));
+wavecode_3_enabled=0
+wavecode_3_samples=512
+wavecode_3_sep=144
+wavecode_3_bSpectrum=1
+wavecode_3_bUseDots=0
+wavecode_3_bDrawThick=1
+wavecode_3_bAdditive=1
+wavecode_3_scaling=100.00000
+wavecode_3_smoothing=1.00000
+wavecode_3_r=0.200
+wavecode_3_g=0.110
+wavecode_3_b=1.000
+wavecode_3_a=0.510
+wave_3_init1=t2 = 0;
+wave_3_init2=t3 = 0;
+wave_3_init3=t4 = 0;
+wave_3_init4=ab = 1;
+shapecode_0_enabled=0
+shapecode_0_sides=23
+shapecode_0_additive=1
+shapecode_0_thickOutline=1
+shapecode_0_textured=1
+shapecode_0_num_inst=64
+shapecode_0_x=0.500
+shapecode_0_y=0.500
+shapecode_0_rad=0.16610
+shapecode_0_ang=0.00000
+shapecode_0_tex_ang=0.00000
+shapecode_0_tex_zoom=0.99970
+shapecode_0_r=1.000
+shapecode_0_g=0.000
+shapecode_0_b=0.000
+shapecode_0_a=0.150
+shapecode_0_r2=0.200
+shapecode_0_g2=0.000
+shapecode_0_b2=0.700
+shapecode_0_a2=0.200
+shapecode_0_border_r=1.000
+shapecode_0_border_g=0.500
+shapecode_0_border_b=0.150
+shapecode_0_border_a=0.500
+shapecode_1_enabled=1
+shapecode_1_sides=100
+shapecode_1_additive=0
+shapecode_1_thickOutline=0
+shapecode_1_textured=1
+shapecode_1_num_inst=7
+shapecode_1_x=0.500
+shapecode_1_y=0.500
+shapecode_1_rad=0.03333
+shapecode_1_ang=0.00000
+shapecode_1_tex_ang=0.00000
+shapecode_1_tex_zoom=1.00000
+shapecode_1_r=0.000
+shapecode_1_g=0.000
+shapecode_1_b=0.000
+shapecode_1_a=1.000
+shapecode_1_r2=0.000
+shapecode_1_g2=0.000
+shapecode_1_b2=0.000
+shapecode_1_a2=0.000
+shapecode_1_border_r=1.000
+shapecode_1_border_g=1.000
+shapecode_1_border_b=1.000
+shapecode_1_border_a=0.000
+shape_1_per_frame1=x = int(rand(100))*.01+instance-instance;
+shape_1_per_frame2=y = int(rand(100))*.01+instance-instance;
+shape_1_per_frame3=
+shape_1_per_frame4=a =1;
+shape_1_per_frame5=vol=bass+mid+treb;
+shape_1_per_frame6=rad = int(rand(int(vol)))/7+instance-instance;
+shapecode_2_enabled=1
+shapecode_2_sides=100
+shapecode_2_additive=0
+shapecode_2_thickOutline=0
+shapecode_2_textured=1
+shapecode_2_num_inst=1
+shapecode_2_x=0.500
+shapecode_2_y=0.500
+shapecode_2_rad=0.03333
+shapecode_2_ang=0.00000
+shapecode_2_tex_ang=0.00000
+shapecode_2_tex_zoom=1.00000
+shapecode_2_r=0.000
+shapecode_2_g=0.000
+shapecode_2_b=0.000
+shapecode_2_a=1.000
+shapecode_2_r2=0.000
+shapecode_2_g2=0.000
+shapecode_2_b2=0.000
+shapecode_2_a2=0.000
+shapecode_2_border_r=1.000
+shapecode_2_border_g=1.000
+shapecode_2_border_b=1.000
+shapecode_2_border_a=0.000
+shape_2_per_frame1=x = int(rand(100))*.01;
+shape_2_per_frame2=y = int(rand(100))*.01;
+shape_2_per_frame3=
+shape_2_per_frame4=a = if(above(frame%7,0),0,1);
+shape_2_per_frame5=
+shape_2_per_frame6=vol=bass+mid+treb;
+shape_2_per_frame7=rad = vol*.1;
+shapecode_3_enabled=1
+shapecode_3_sides=100
+shapecode_3_additive=0
+shapecode_3_thickOutline=0
+shapecode_3_textured=1
+shapecode_3_num_inst=1
+shapecode_3_x=0.500
+shapecode_3_y=0.500
+shapecode_3_rad=0.03333
+shapecode_3_ang=0.00000
+shapecode_3_tex_ang=0.00000
+shapecode_3_tex_zoom=1.00000
+shapecode_3_r=0.000
+shapecode_3_g=0.000
+shapecode_3_b=0.000
+shapecode_3_a=1.000
+shapecode_3_r2=0.000
+shapecode_3_g2=0.000
+shapecode_3_b2=0.000
+shapecode_3_a2=0.000
+shapecode_3_border_r=1.000
+shapecode_3_border_g=1.000
+shapecode_3_border_b=1.000
+shapecode_3_border_a=0.000
+shape_3_per_frame1=x = int(rand(100))*.01;
+shape_3_per_frame2=y = int(rand(100))*.01;
+shape_3_per_frame3=
+shape_3_per_frame4=a = if(above(frame%7,0),0,1);
+shape_3_per_frame5=
+shape_3_per_frame6=vol=bass+mid+treb;
+shape_3_per_frame7=rad = vol*.1;
+per_frame_init_1=
+per_frame_init_2=zoom=1;
+per_frame_init_3=xpos=0;
+per_frame_init_4=ypos=0;
+per_pixel_1=zom=1-(1-abs(-2*rad+1)+(1-abs(-2*x+1)))/2;
+per_pixel_2=//zoom=1-(x+(1-y))/2;
+per_pixel_3=zoom=zom*zom
+per_pixel_4=*(4+sin(time/4) /1)+.3;
+per_pixel_5=
+per_pixel_6=
+per_pixel_7=mkdx=dx;//////////////////////////////////////////
+per_pixel_8=mkdy=dy;
+per_pixel_9=mksx=sx;
+per_pixel_10=mksy=sy;
+per_pixel_11=mkrt=rot;
+per_pixel_12=mkzm=zoom;
+per_pixel_13=mkcx=cx;
+per_pixel_14=mkcy=cy;
+per_pixel_15=mkwp=warp;
+per_pixel_16=
+per_pixel_17=dx=0;
+per_pixel_18=dy=0;
+per_pixel_19=sx=1;
+per_pixel_20=sy=1;
+per_pixel_21=rot=0;
+per_pixel_22=zoom=1;
+per_pixel_23=cx=.5;
+per_pixel_24=cy=.5;
+per_pixel_25=warp=0;/////////////////////////////////////////////////////
+per_pixel_26=
+per_pixel_27=kdx=dx;
+per_pixel_28=kdy=dy;
+per_pixel_29=ksx=sx;
+per_pixel_30=ksy=sy;
+per_pixel_31=krt=rot;
+per_pixel_32=kzm=zoom;
+per_pixel_33=kcx=cx;
+per_pixel_34=kcy=cy;
+per_pixel_35=kwp=warp;
+per_pixel_36=
+per_pixel_37=dx=0;
+per_pixel_38=dy=0;
+per_pixel_39=sx=1;
+per_pixel_40=sy=1;
+per_pixel_41=rot=0;
+per_pixel_42=zoom=1;
+per_pixel_43=cx=.5;
+per_pixel_44=cy=.5;
+per_pixel_45=warp=0;
+per_pixel_46=
+per_pixel_47=myy = (y-(0.5));
+per_pixel_48=myx = x-0.5;
+per_pixel_49=zoom= pow(abs((myx*myy))+.02,0.2);
+per_pixel_50=//dy =dy+ 4 *((myy*myy) - (myx*myx));
+per_pixel_51=
+per_pixel_52=cr1=99*.01;
+per_pixel_53=cr2=99*.01;
+per_pixel_54=crx=cr2-cr1;
+per_pixel_55=ci=rad;
+per_pixel_56=cb=.25  ;
+per_pixel_57=crs=2;
+per_pixel_58=cr=pow(sin(ci*6.3-(cb*6.3))/2+.5,crs)*crx+cr1;
+per_pixel_59=cqr=if( above (ci,.25+cb),cr,crx+cr1);crr=if( below(ci,1.5),cqr,crx+cr1);
+per_pixel_60=jx1=crr;
+per_pixel_61=kx1=1-crr;
+per_pixel_62=
+per_pixel_63=jdx=dx;
+per_pixel_64=jdy=dy;
+per_pixel_65=jsx=sx;
+per_pixel_66=jsy=sy;
+per_pixel_67=jrt=rot;
+per_pixel_68=jzm=zoom;
+per_pixel_69=jcx=cx;
+per_pixel_70=jcy=cy;
+per_pixel_71=jwp=warp;
+per_pixel_72=
+per_pixel_73=dx=(jx1*jdx+kx1*kdx);
+per_pixel_74=dy=(jx1*jdy+kx1*kdy);
+per_pixel_75=sx=(jx1*jsx+kx1*ksx);
+per_pixel_76=sy=(jx1*jsy+kx1*ksy);
+per_pixel_77=rot=(jx1*jrt+kx1*krt);
+per_pixel_78=zoom=(jx1*jzm+kx1*kzm);
+per_pixel_79=cx=(jx1*jcx+kx1*kcx);
+per_pixel_80=cy=(jx1*jcy+kx1*kcy);
+per_pixel_81=warp=(jx1*jwp+kx1*kwp);
+per_pixel_82=///////////////////////////////////////
+per_pixel_83=cr1=98*.01;
+per_pixel_84=cr2=98*.01;
+per_pixel_85=crx=cr2-cr1;
+per_pixel_86=ci=rad;
+per_pixel_87=cb=.25  ;
+per_pixel_88=crs=2;
+per_pixel_89=cr=pow(sin(ci*6.3-(cb*6.3))/2+.5,crs)*crx+cr1;
+per_pixel_90=cqr=if( above (ci,.25+cb),cr,crx+cr1);crr=if( below(ci,1.5),cqr,crx+cr1);
+per_pixel_91=jx1=crr;
+per_pixel_92=kx1=1-crr;
+per_pixel_93=
+per_pixel_94=mjdx=dx;
+per_pixel_95=mjdy=dy;
+per_pixel_96=mjsx=sx;
+per_pixel_97=mjsy=sy;
+per_pixel_98=mjrt=rot;
+per_pixel_99=mjzm=zoom;
+per_pixel_100=mjcx=cx;
+per_pixel_101=mjcy=cy;
+per_pixel_102=mjwp=warp;
+per_pixel_103=
+per_pixel_104=dx=(jx1*mjdx+kx1*mkdx);
+per_pixel_105=dy=(jx1*mjdy+kx1*mkdy);
+per_pixel_106=sx=(jx1*mjsx+kx1*mksx);
+per_pixel_107=sy=(jx1*mjsy+kx1*mksy);
+per_pixel_108=rot=(jx1*mjrt+kx1*mkrt);
+per_pixel_109=zoom=(jx1*mjzm+kx1*mkzm);
+per_pixel_110=cx=(jx1*mjcx+kx1*mkcx);
+per_pixel_111=cy=(jx1*mjcy+kx1*mkcy);
+per_pixel_112=warp=(jx1*mjwp+kx1*mkwp);////////////////////////////////////////////////////
+per_pixel_113=
+warp_1=`shader_body
+warp_2=`{
+warp_3=`    // sample previous frame
+warp_4=`    ret.xyz = tex2D( sampler_main, uv ).xyz;
+warp_5=`
+warp_6=`      // take the difference between the crisp and blurred images,
+warp_7=`      // then add it back into the image.  Creates spots and stripes over time.
+warp_8=`      float3 b = lerp(GetBlur2(uv),GetBlur1(uv),uv_orig.x);//GetBlur2(uv);
+warp_9=`      ret.xyz += (ret.xyz - b)*0.3 - (((bass+treb+mid-0.5)*.333)*.02);
+warp_10=`      ret.xyz *= 0.95;
+warp_11=`
+warp_12=`      // add noise:
+warp_13=`      float2 dither_uv = uv_orig*texsize.xy*texsize_noise_lq.zw * 0.4 + rand_frame.xy;
+warp_14=`      ret.xyz += (tex2D(sampler_noise_lq, dither_uv).xyz-0.5)/256.0 * 122 * saturate(treb_att-1);
+warp_15=`
+warp_16=`      // desaturate over time, to keep the globs white
+warp_17=`      ret.xyz = lerp(ret.xyz, lum(ret.xyz), 0.2);
+warp_18=`}

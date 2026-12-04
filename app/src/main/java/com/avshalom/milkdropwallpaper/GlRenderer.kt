@@ -160,10 +160,10 @@ class GlRenderer(
         afterPresetSwitch()
     }
 
+    /** The caller already marked the preset hidden; rebuild the play order without it. */
     fun hideCurrent() = gl.post {
         if (pm == 0L) return@post
-        ProjectMNative.removeCurrent(pm, !live)
-        WallpaperStatus.presetCount = ProjectMNative.presetCount(pm)
+        loadPlayOrder(!live)
         afterPresetSwitch()
     }
 
@@ -205,8 +205,18 @@ class GlRenderer(
 
     fun reloadPresets() = gl.post {
         if (pm == 0L) return@post
-        WallpaperStatus.presetCount = ProjectMNative.setPresets(pm, PresetLibrary.playableFiles(ctx), !live)
+        loadPlayOrder(!live)
         afterPresetSwitch()
+    }
+
+    /**
+     * Loads the category-balanced play order into projectM. It repeats presets, so the
+     * shown count is the number of distinct presets.
+     */
+    private fun loadPlayOrder(hardCut: Boolean) {
+        val order = PresetLibrary.playOrder(ctx)
+        ProjectMNative.setPresets(pm, order, hardCut)
+        WallpaperStatus.presetCount = order.toSet().size
     }
 
     /** When frozen, a switch must show up immediately as the new frozen image. */
@@ -492,7 +502,7 @@ class GlRenderer(
             WallpaperStatus.state = "installing presets"
             PresetInstaller.ensure(ctx)
             pm = ProjectMNative.create(
-                PresetLibrary.playableFiles(ctx),
+                emptyArray(),
                 PresetInstaller.textureDir(ctx).absolutePath,
                 width, height,
                 Prefs.presetDurationSec(ctx).toDouble(), SOFT_CUT_SECONDS,
@@ -507,8 +517,8 @@ class GlRenderer(
         }
         pmWidth = width
         pmHeight = height
+        loadPlayOrder(true)
         applySettingsNow()
-        WallpaperStatus.presetCount = ProjectMNative.presetCount(pm)
         WallpaperStatus.state = if (live) "LIVE" else "FROZEN"
     }
 

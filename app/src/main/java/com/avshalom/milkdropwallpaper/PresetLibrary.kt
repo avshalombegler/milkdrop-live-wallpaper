@@ -95,6 +95,45 @@ object PresetLibrary {
 
     fun playableFiles(ctx: Context): Array<String> = selection(ctx).files
 
+    /**
+     * The order the wallpaper plays the selection in: category first, then a preset from it,
+     * so every category gets the same share of screen time however many presets it holds.
+     * Each round visits every category once in random order; a category that runs out of
+     * presets reshuffles and starts over. The list repeats presets of small categories and
+     * is played sequentially (projectM's own shuffle is off).
+     */
+    fun playOrder(ctx: Context): Array<String> {
+        val files = playableFiles(ctx)
+        val base = PresetInstaller.presetDir(ctx).absolutePath + "/"
+        val groups = files.groupBy { topCategory(it.removePrefix(base)) }.values.toList()
+        if (groups.size <= 1) return files.toList().shuffled().toTypedArray()
+
+        val rounds = minOf(groups.maxOf { it.size }, MAX_PLAY_ORDER / groups.size)
+        val queues = groups.map { it.shuffled().toMutableList() }
+        val next = IntArray(groups.size)
+        val order = ArrayList<String>(rounds * groups.size)
+        var lastGroup = -1
+        repeat(rounds) {
+            val visit = groups.indices.shuffled().toMutableList()
+            // Avoid the same category twice in a row across a round boundary.
+            if (visit[0] == lastGroup) visit.add(visit.removeAt(0))
+            for (g in visit) {
+                if (next[g] == queues[g].size) {
+                    val last = queues[g].last()
+                    queues[g].shuffle()
+                    if (queues[g].size > 1 && queues[g][0] == last) queues[g].add(queues[g].removeAt(0))
+                    next[g] = 0
+                }
+                order.add(queues[g][next[g]++])
+            }
+            lastGroup = visit.last()
+        }
+        return order.toTypedArray()
+    }
+
+    /** Upper bound on the play order length (playlist memory). */
+    private const val MAX_PLAY_ORDER = 20_000
+
     fun totalInstalled(ctx: Context): Int =
         PresetInstaller.presetDir(ctx).walkTopDown().count { it.isFile && it.name.endsWith(".milk") }
 }

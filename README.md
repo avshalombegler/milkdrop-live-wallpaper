@@ -17,6 +17,8 @@ playing on your phone, and **freezes on the last frame** the moment playback sto
 
 **Wallpaper**
 - 500 MilkDrop presets from [Cream of the Crop](https://github.com/projectM-visualizer/presets-cream-of-the-crop), 50 per category, plus the standard texture pack.
+- 943 presets from **Isosceles Mashups 2024** as their own category.
+- Category-balanced playback: a category is picked first, then a preset from it, so a large category does not take over.
 - Reacts to the system audio mix while an **allowed app** plays (Spotify, YouTube Music, a local player…); per-app allowlist; apps you never use can be removed from the list.
 - **Instant freeze** on pause / stop: no rendering, audio capture off. The frozen frame survives unlock and rotation.
 - 30 or 60 fps, vsync-driven. Works on the lock screen too.
@@ -108,4 +110,5 @@ Requirements: Android 10+ (API 29), OpenGL ES 3, arm64.
 
 - [projectM](https://github.com/projectM-visualizer/projectm) (LGPL 2.1), using the prebuilt Android packages from [projectm-android-builds](https://protyposis.github.io/projectm-android-builds/).
 - Presets: [presets-cream-of-the-crop](https://github.com/projectM-visualizer/presets-cream-of-the-crop); textures: [presets-milkdrop-texture-pack](https://github.com/projectM-visualizer/presets-milkdrop-texture-pack), by their respective authors (see those repositories for licensing).
+- Isosceles Mashups 2024 preset pack by Jason Fletcher (Isosceles), curator of Cream of the Crop and co-author of NestDrop; see [`extras/isosceles-mashups-2024`](extras/isosceles-mashups-2024/README.md).
 - Original MilkDrop by Ryan Geiss.

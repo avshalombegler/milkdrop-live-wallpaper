@@ -35,7 +35,8 @@ std::string toString(JNIEnv* env, jstring s) {
 
 extern "C" {
 
-// Replaces the playlist content with the given preset files and starts a random one.
+// Replaces the playlist content with the given play order (built in Kotlin, category-balanced,
+// may repeat files) and starts at its beginning.
 static uint32_t loadPresets(JNIEnv* env, Instance* inst, jobjectArray files, bool hardCut) {
     if (inst->playlist == nullptr) return 0;
     projectm_playlist_clear(inst->playlist);
@@ -45,10 +46,10 @@ static uint32_t loadPresets(JNIEnv* env, Instance* inst, jobjectArray files, boo
         auto js = static_cast<jstring>(env->GetObjectArrayElement(files, i));
         std::string path = toString(env, js);
         env->DeleteLocalRef(js);
-        if (projectm_playlist_add_preset(inst->playlist, path.c_str(), false)) added++;
+        if (projectm_playlist_add_preset(inst->playlist, path.c_str(), true)) added++;
     }
     inst->presetCount = projectm_playlist_size(inst->playlist);
-    if (inst->presetCount > 0) projectm_playlist_play_next(inst->playlist, hardCut);
+    if (inst->presetCount > 0) projectm_playlist_set_position(inst->playlist, 0, hardCut);
     return inst->presetCount;
 }
 
@@ -77,7 +78,8 @@ Java_com_avshalom_milkdropwallpaper_ProjectMNative_create(
     inst->pm = pm;
     inst->playlist = projectm_playlist_create(pm);
     if (inst->playlist != nullptr) {
-        projectm_playlist_set_shuffle(inst->playlist, true);
+        // The order is already randomized per category; play it as given.
+        projectm_playlist_set_shuffle(inst->playlist, false);
         projectm_playlist_set_retry_count(inst->playlist, 10);
         loadPresets(env, inst, presetFiles, true);
     }

@@ -39,6 +39,21 @@ for dir in "$WORK/cream"/*/; do
 done
 
 cp -r "$WORK/textures/textures/." "$ASSETS/textures/"
+
+# Isosceles Mashups 2024, committed in extras/ (the pack is only published on Patreon).
+# Already filtered: no overlap with Cream of the Crop, no presets that need missing textures.
+EXTRA="$ROOT/extras/isosceles-mashups-2024"
+if [[ -d "$EXTRA/presets" ]]; then
+  mkdir -p "$ASSETS/presets/Isosceles Mashups 2024"
+  extra=0
+  while IFS= read -r -d '' src; do
+    name="$(basename "$src" .milk | tr -c '[:alnum:]_.,()+ -' '_' | cut -c1-90)"
+    cp "$src" "$ASSETS/presets/Isosceles Mashups 2024/${name}.milk"
+    extra=$((extra + 1))
+  done < <(find "$EXTRA/presets" -type f -name '*.milk' -print0)
+  cp -r "$EXTRA/textures/." "$ASSETS/textures/"
+  total=$((total + extra))
+fi
 cp "$WORK/cream/LICENSE.md" "$ASSETS/presets/LICENSE-cream-of-the-crop.md" 2>/dev/null || true
 
 echo "Presets bundled: $total"
