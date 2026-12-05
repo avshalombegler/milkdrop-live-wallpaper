@@ -85,6 +85,12 @@
     <string name="icon_tunnel">מנהרה</string>
     <string name="icon_rosette">רוזטה מסתובבת</string>
     <string name="icon_squares">ריבועים ניאון</string>
+    <string name="icon_neon_swirl">סחרור ניאון</string>
+    <string name="icon_ring_tunnel">מנהרת טבעות</string>
+    <string name="icon_prism_star">כוכב פריזמה</string>
+    <string name="icon_wave_vortex">גל למערבולת</string>
+    <string name="icon_light_petals">עלי אור</string>
+    <string name="icon_rainbow_swirl">מערבולת קשת</string>
     <string name="settings_home_screen">מסך הבית</string>
     <string name="settings_touch">אפקט מגע</string>
     <string name="settings_touch_sub">נגיעה במסך הבית יוצרת אדווה ופעימה בוויזואליזציה (רק כשהטפט פעיל)</string>

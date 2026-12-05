@@ -14,6 +14,12 @@ object AppIcons {
         Option(".IconTunnel", R.string.icon_tunnel, R.drawable.icon_preview_tunnel, false),
         Option(".IconRosette", R.string.icon_rosette, R.drawable.icon_preview_rosette, false),
         Option(".IconSquares", R.string.icon_squares, R.drawable.icon_preview_squares, false),
+        Option(".IconNeonSwirl", R.string.icon_neon_swirl, R.drawable.icon_preview_neon_swirl, false),
+        Option(".IconRingTunnel", R.string.icon_ring_tunnel, R.drawable.icon_preview_ring_tunnel, false),
+        Option(".IconPrismStar", R.string.icon_prism_star, R.drawable.icon_preview_prism_star, false),
+        Option(".IconWaveVortex", R.string.icon_wave_vortex, R.drawable.icon_preview_wave_vortex, false),
+        Option(".IconLightPetals", R.string.icon_light_petals, R.drawable.icon_preview_light_petals, false),
+        Option(".IconRainbowSwirl", R.string.icon_rainbow_swirl, R.drawable.icon_preview_rainbow_swirl, false),
     )
 
     private fun component(ctx: Context, o: Option) = ComponentName(ctx.packageName, ctx.packageName + o.alias)

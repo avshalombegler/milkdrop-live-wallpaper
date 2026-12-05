@@ -85,6 +85,12 @@
     <string name="icon_tunnel">Tunnel</string>
     <string name="icon_rosette">Twisting rosette</string>
     <string name="icon_squares">Neon squares</string>
+    <string name="icon_neon_swirl">Neon swirl</string>
+    <string name="icon_ring_tunnel">Ring tunnel</string>
+    <string name="icon_prism_star">Prism star</string>
+    <string name="icon_wave_vortex">Wave to vortex</string>
+    <string name="icon_light_petals">Light petals</string>
+    <string name="icon_rainbow_swirl">Rainbow swirl</string>
     <string name="settings_home_screen">Home screen</string>
     <string name="settings_touch">Touch effect</string>
     <string name="settings_touch_sub">Touching the home screen makes a ripple and a pulse in the visualizer (only while it is live)</string>
