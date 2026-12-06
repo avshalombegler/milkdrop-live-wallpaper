@@ -278,8 +278,8 @@ class DiagnosticsActivity : Activity() {
 
     private fun refreshStatus() {
         val notif = monitor.hasNotificationAccess()
-        permText.text = "Microphone (RECORD_AUDIO): ${yesNo(hasMic())}\n" +
-            "Notification access:         ${yesNo(notif)}"
+        permText.setStable("Microphone (RECORD_AUDIO): ${yesNo(hasMic())}\n" +
+            "Notification access:         ${yesNo(notif)}")
 
         val now = SystemClock.elapsedRealtime()
         if (now - lastRateCheck >= 1000) {
@@ -291,7 +291,7 @@ class DiagnosticsActivity : Activity() {
             loggedFirstData = true
             addLog("First non-silent audio data received from Visualizer(0)")
         }
-        visText.text = visualizerSummary()
+        visText.setStable(visualizerSummary())
 
         val decision = monitor.decide()
         val sessions = monitor.sessions()
@@ -304,13 +304,13 @@ class DiagnosticsActivity : Activity() {
             lastSessionsSummary = sessionsText
             addLog("Sessions changed:\n$sessionsText")
         }
-        playbackText.text = "isMusicActive(): ${monitor.isMusicActive()}\n" +
+        playbackText.setStable("isMusicActive(): ${monitor.isMusicActive()}\n" +
             "Media sessions:\n$sessionsText\n" +
-            "Wallpaper decision: ${if (decision.playing) "LIVE" else "FROZEN"} (${decision.source}) [${decision.method}]"
-        wallpaperText.text = WallpaperStatus.summary()
-        benchText.text = WallpaperStatus.meshBenchmark
-        presetsText.text = "Favorites: ${PresetLibrary.favorites(this).size}   " +
-            "Hidden: ${PresetLibrary.hidden(this).size}"
+            "Wallpaper decision: ${if (decision.playing) "LIVE" else "FROZEN"} (${decision.source}) [${decision.method}]")
+        wallpaperText.setStable(WallpaperStatus.summary())
+        benchText.setStable(WallpaperStatus.meshBenchmark)
+        presetsText.setStable("Favorites: ${PresetLibrary.favorites(this).size}   " +
+            "Hidden: ${PresetLibrary.hidden(this).size}")
     }
 
     private fun visualizerSummary(): String {
@@ -349,6 +349,17 @@ class DiagnosticsActivity : Activity() {
     }
 
     // ---------- report ----------
+
+    /**
+     * Status text that refreshes twice a second: only touch the view when the text changed,
+     * and never let it get shorter. Otherwise a line disappearing shrinks the page, and when
+     * scrolled to the bottom the ScrollView jumps up by that line.
+     */
+    private fun TextView.setStable(value: CharSequence) {
+        if (text.toString() == value.toString()) return
+        text = value
+        if (height > minimumHeight) minimumHeight = height
+    }
 
     private fun addLog(line: String) {
         val ts = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
