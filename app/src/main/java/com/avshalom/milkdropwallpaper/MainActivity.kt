@@ -2,7 +2,9 @@
 
 package com.avshalom.milkdropwallpaper
 
+import android.graphics.Color
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -19,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -26,18 +29,33 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import com.avshalom.milkdropwallpaper.ui.AppearanceState
 import com.avshalom.milkdropwallpaper.ui.AppsScreen
+import com.avshalom.milkdropwallpaper.ui.appInDarkTheme
 import com.avshalom.milkdropwallpaper.ui.HomeScreen
 import com.avshalom.milkdropwallpaper.ui.MilkdropTheme
 import com.avshalom.milkdropwallpaper.ui.PresetsScreen
 import com.avshalom.milkdropwallpaper.ui.SettingsScreen
 import com.avshalom.milkdropwallpaper.ui.rememberTick
 
+// The default scrims enableEdgeToEdge() uses for 3-button navigation.
+private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppearanceState.load(this)
         enableEdgeToEdge()
         setContent {
+            // System bar icons follow the app's light/dark choice, not only the device's.
+            val dark = appInDarkTheme()
+            SideEffect {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark },
+                )
+            }
             MilkdropTheme { MilkdropApp() }
         }
     }

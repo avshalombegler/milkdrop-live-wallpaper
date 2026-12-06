@@ -52,12 +52,11 @@
     <string name="apps_body">הטפט זז רק כשאפליקציה מסומנת מנגנת. אפליקציות מופיעות כאן אחרי שניגנו פעם אחת.</string>
     <string name="apps_need_access_title">נדרשת גישה להתראות</string>
     <string name="apps_need_access_body">בלעדיה הטפט לא יכול לדעת איזו אפליקציה מנגנת.</string>
-    <string name="settings_visual">איכות תצוגה</string>
     <string name="settings_fps">קצב פריימים</string>
     <string name="settings_fps_note">‏60 fps חלק יותר וחלק מהפריסטים זזים מהר יותר; צורך בערך פי שניים מהמעבד הגרפי.</string>
     <string name="settings_skip_dark">דלג על פריסטים שנשארים שחורים</string>
     <string name="settings_skip_dark_sub">אחרי כ-6 שניות של מסך שחור</string>
-    <string name="settings_battery">סוללה והתנהגות</string>
+    <string name="settings_battery">ביצועים וסוללה</string>
     <string name="settings_lock">אנימציה במסך הנעילה</string>
     <string name="settings_saver">הקפא במצב חיסכון בסוללה</string>
     <string name="settings_hot">הגנה מחום</string>
@@ -69,7 +68,7 @@
     <string name="settings_add_row_widget">הוסף ווידג\'ט 3 כפתורים (\u200E3×1\u200E)</string>
     <string name="settings_add_tile">הוסף אריח להגדרות המהירות</string>
     <string name="settings_widgets_manual">לחיצה ארוכה על מסך הבית › ווידג\'טים › טפט MilkDrop.</string>
-    <string name="settings_wallpaper">טפט</string>
+    <string name="settings_wallpaper">טפט והרשאות</string>
     <string name="settings_advanced">מתקדם</string>
     <string name="settings_diagnostics">דיאגנוסטיקה</string>
     <string name="settings_diagnostics_sub">בדיקת לכידת אודיו, סשנים של מדיה, מצב המנוע, דוח</string>
@@ -91,7 +90,7 @@
     <string name="icon_wave_vortex">גל למערבולת</string>
     <string name="icon_light_petals">עלי אור</string>
     <string name="icon_rainbow_swirl">מערבולת קשת</string>
-    <string name="settings_home_screen">מסך הבית</string>
+    <string name="settings_home_screen">תצוגה במסך הבית</string>
     <string name="settings_touch">אפקט מגע</string>
     <string name="settings_touch_sub">נגיעה במסך הבית יוצרת אדווה ופעימה בוויזואליזציה (רק כשהטפט פעיל)</string>
     <string name="settings_touch_strength">עוצמת המגע</string>
@@ -127,4 +126,11 @@
     <string name="privacy_mic">מיקרופון: נדרש ל-API של אנדרואיד שקורא את הסאונד שהטלפון כבר מנגן. המיקרופון עצמו לא נפתח אף פעם, והנתונים (צורת גל באיכות נמוכה) משמשים רק לציור ולא נשמרים.</string>
     <string name="privacy_notif">גישה להתראות: הדרך היחידה שאנדרואיד מאפשרת לדעת איזה נגן מנגן, מושהה או מחליף שיר. ההתראות עצמן לא נקראות.</string>
     <string name="privacy_net">אין הרשאת אינטרנט: האפליקציה לא יכולה לשלוח שום דבר מהטלפון.</string>
+    <string name="settings_appearance">מראה האפליקציה</string>
+    <string name="settings_theme">ערכת נושא</string>
+    <string name="theme_system">לפי המכשיר</string>
+    <string name="theme_light">בהיר</string>
+    <string name="theme_dark">כהה</string>
+    <string name="settings_dynamic">צבעים דינמיים</string>
+    <string name="settings_dynamic_sub">צבעים לפי ערכת הנושא של המערכת. הווידג\'טים תמיד עוקבים אחרי המערכת.</string>
 </resources>

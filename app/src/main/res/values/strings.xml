@@ -36,7 +36,7 @@
     <string name="reason_saver">battery saver</string>
     <string name="reason_hot">phone is hot</string>
     <string name="reason_low_battery">low battery</string>
-    <string name="presets_playback">Playback</string>
+    <string name="presets_playback">Preset switching</string>
     <string name="presets_new_track">Change preset on new track</string>
     <string name="presets_new_track_sub">When a new song starts in an allowed app</string>
     <string name="presets_duration">Preset duration</string>
@@ -52,12 +52,11 @@
     <string name="apps_body">The wallpaper moves only while an app that is on here is playing. Apps appear here after they play once.</string>
     <string name="apps_need_access_title">Notification access needed</string>
     <string name="apps_need_access_body">Without it the wallpaper cannot tell which app is playing.</string>
-    <string name="settings_visual">Visual quality</string>
     <string name="settings_fps">Frame rate</string>
     <string name="settings_fps_note">60 fps is smoother and many presets move faster; it uses about twice the GPU power.</string>
     <string name="settings_skip_dark">Skip presets that stay black</string>
     <string name="settings_skip_dark_sub">After about 6 seconds of black</string>
-    <string name="settings_battery">Battery &amp; behavior</string>
+    <string name="settings_battery">Performance &amp; battery</string>
     <string name="settings_lock">Animate on the lock screen</string>
     <string name="settings_saver">Freeze in battery saver</string>
     <string name="settings_hot">Protect from heat</string>
@@ -69,7 +68,7 @@
     <string name="settings_add_row_widget">Add 3-button widget (\u200E3×1\u200E)</string>
     <string name="settings_add_tile">Add Quick Settings tile</string>
     <string name="settings_widgets_manual">Long-press the home screen › Widgets › MilkDrop Wallpaper.</string>
-    <string name="settings_wallpaper">Wallpaper</string>
+    <string name="settings_wallpaper">Wallpaper &amp; permissions</string>
     <string name="settings_advanced">Advanced</string>
     <string name="settings_diagnostics">Diagnostics</string>
     <string name="settings_diagnostics_sub">Audio capture test, media sessions, engine status, report</string>
@@ -91,7 +90,7 @@
     <string name="icon_wave_vortex">Wave to vortex</string>
     <string name="icon_light_petals">Light petals</string>
     <string name="icon_rainbow_swirl">Rainbow swirl</string>
-    <string name="settings_home_screen">Home screen</string>
+    <string name="settings_home_screen">On the home screen</string>
     <string name="settings_touch">Touch effect</string>
     <string name="settings_touch_sub">Touching the home screen makes a ripple and a pulse in the visualizer (only while it is live)</string>
     <string name="settings_touch_strength">Touch strength</string>
@@ -127,4 +126,11 @@
     <string name="privacy_mic">Microphone: required by Android\'s audio Visualizer API, which reads the sound the phone is already playing. The microphone itself is never opened, and the data (a low-resolution waveform) is only drawn, never saved.</string>
     <string name="privacy_notif">Notification access: the only way Android lets an app see which player is playing, pausing or changing tracks. Notifications themselves are never read.</string>
     <string name="privacy_net">No internet permission: the app cannot send anything off your phone.</string>
+    <string name="settings_appearance">App appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">Device</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_dynamic">Dynamic colors</string>
+    <string name="settings_dynamic_sub">Use the colors of the system theme. Widgets always follow the system.</string>
 </resources>

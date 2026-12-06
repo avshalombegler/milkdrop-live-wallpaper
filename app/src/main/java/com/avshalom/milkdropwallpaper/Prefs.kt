@@ -66,6 +66,15 @@ object Prefs {
     fun switchOnNewTrack(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_SWITCH_ON_TRACK, false)
     fun setSwitchOnNewTrack(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(KEY_SWITCH_ON_TRACK, v).apply()
 
+    // --- app appearance (the app's own screens, not the wallpaper or widgets)
+    const val THEME_SYSTEM = 0
+    const val THEME_LIGHT = 1
+    const val THEME_DARK = 2
+    fun themeMode(ctx: Context): Int = sp(ctx).getInt("theme_mode", THEME_SYSTEM)
+    fun setThemeMode(ctx: Context, v: Int) = sp(ctx).edit().putInt("theme_mode", v).apply()
+    fun dynamicColor(ctx: Context): Boolean = sp(ctx).getBoolean("dynamic_color", true)
+    fun setDynamicColor(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("dynamic_color", v).apply()
+
     // --- visual quality
     fun fps(ctx: Context): Int = sp(ctx).getInt("fps", 30)
     fun setFps(ctx: Context, v: Int) = sp(ctx).edit().putInt("fps", v).apply()

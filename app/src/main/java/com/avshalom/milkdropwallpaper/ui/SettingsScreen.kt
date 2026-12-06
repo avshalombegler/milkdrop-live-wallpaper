@@ -1,6 +1,7 @@
 package com.avshalom.milkdropwallpaper.ui
 
 import android.content.Intent
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -72,6 +73,11 @@ fun SettingsScreen() {
             ) {
                 duration = it
                 Prefs.setPresetDurationSec(ctx, it)
+                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
+            }
+            SwitchRow(stringResource(R.string.settings_skip_dark), stringResource(R.string.settings_skip_dark_sub), skipDark) {
+                skipDark = it
+                Prefs.setAutoSkipDark(ctx, it)
                 WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
             }
         }
@@ -150,7 +156,8 @@ fun SettingsScreen() {
             }
         }
 
-        SectionCard(stringResource(R.string.settings_visual)) {
+        // The wallpaper listens to these preferences itself.
+        SectionCard(stringResource(R.string.settings_battery)) {
             ChoiceRow(stringResource(R.string.settings_fps), listOf("\u200E30 fps" to 30, "\u200E60 fps" to 60), fps) {
                 fps = it
                 Prefs.setFps(ctx, it)
@@ -161,15 +168,6 @@ fun SettingsScreen() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            SwitchRow(stringResource(R.string.settings_skip_dark), stringResource(R.string.settings_skip_dark_sub), skipDark) {
-                skipDark = it
-                Prefs.setAutoSkipDark(ctx, it)
-                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
-            }
-        }
-
-        // The wallpaper listens to these preferences itself.
-        SectionCard(stringResource(R.string.settings_battery)) {
             SwitchRow(stringResource(R.string.settings_lock), null, lock) {
                 lock = it
                 Prefs.setAnimateOnLockScreen(ctx, it)
@@ -189,6 +187,27 @@ fun SettingsScreen() {
             ) {
                 lowBattery = it
                 Prefs.setLowBatteryPercent(ctx, it)
+            }
+        }
+
+        SectionCard(stringResource(R.string.settings_appearance)) {
+            ChoiceRow(
+                stringResource(R.string.settings_theme),
+                listOf(
+                    stringResource(R.string.theme_system) to Prefs.THEME_SYSTEM,
+                    stringResource(R.string.theme_light) to Prefs.THEME_LIGHT,
+                    stringResource(R.string.theme_dark) to Prefs.THEME_DARK,
+                ),
+                AppearanceState.mode,
+            ) {
+                AppearanceState.mode = it
+                Prefs.setThemeMode(ctx, it)
+            }
+            if (Build.VERSION.SDK_INT >= 31) {
+                SwitchRow(stringResource(R.string.settings_dynamic), stringResource(R.string.settings_dynamic_sub), AppearanceState.dynamic) {
+                    AppearanceState.dynamic = it
+                    Prefs.setDynamicColor(ctx, it)
+                }
             }
         }
 
