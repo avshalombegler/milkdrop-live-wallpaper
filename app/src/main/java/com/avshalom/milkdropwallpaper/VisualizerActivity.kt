@@ -33,6 +33,7 @@ class VisualizerActivity : Activity() {
     private var startedAt = 0L
     /** The app stays visible under this window until the opening transition ends. */
     @Volatile private var entered = false
+    private var smooth = false
 
     private val waitForWallpaper = object : Runnable {
         override fun run() {
@@ -40,7 +41,7 @@ class VisualizerActivity : Activity() {
             val drawn = WallpaperStatus.liveFrames - startFrames >= FRAMES_BEFORE_REVEAL
             val timedOut = SystemClock.uptimeMillis() - startedAt > MAX_COVER_MS
             if ((entered && drawn) || timedOut) {
-                c.animate().alpha(0f).setDuration(FADE_MS).withEndAction {
+                c.animate().alpha(0f).setDuration(if (smooth) SMOOTH_FADE_MS else CUT_FADE_MS).withEndAction {
                     (c.parent as? FrameLayout)?.removeView(c)
                     cover = null
                 }.start()
@@ -53,8 +54,13 @@ class VisualizerActivity : Activity() {
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        smooth = intent.getBooleanExtra(EXTRA_SMOOTH, false)
         if (Build.VERSION.SDK_INT >= 34) {
-            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, android.R.anim.fade_in, R.anim.hold)
+            if (smooth) {
+                overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, android.R.anim.fade_in, R.anim.hold)
+            } else {
+                overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, R.anim.none, R.anim.none)
+            }
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.setDecorFitsSystemWindows(false)
@@ -106,9 +112,14 @@ class VisualizerActivity : Activity() {
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
     }
 
-    private companion object {
-        const val FRAMES_BEFORE_REVEAL = 3
-        const val MAX_COVER_MS = 2000L
-        const val FADE_MS = 250L
+    companion object {
+        /** Boolean: fade in (experimental) instead of a direct cut. */
+        const val EXTRA_SMOOTH = "smooth"
+        private const val FRAMES_BEFORE_REVEAL = 3
+        private const val MAX_COVER_MS = 2000L
+        // Cross-fade from the snapshot to the live wallpaper.
+        private const val SMOOTH_FADE_MS = 450L
+        // With a cut the snapshot only bridges a few frames; hide it quickly.
+        private const val CUT_FADE_MS = 120L
     }
 }

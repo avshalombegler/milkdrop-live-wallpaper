@@ -21,10 +21,18 @@ import android.view.Surface
  * while the app is in front and music plays; the wallpaper itself is frozen then, so only one
  * instance renders at a time.
  */
-class PreviewRenderer(private val ctx: Context, private val surface: Surface, w: Int, h: Int) {
+class PreviewRenderer(
+    private val ctx: Context,
+    private val surface: Surface,
+    w: Int,
+    h: Int,
+    /** Called on the main thread once the first warmed-up frame is on screen. */
+    private val onShown: () -> Unit,
+) {
 
     private val thread = HandlerThread("preview-gl").apply { start() }
     private val gl = Handler(thread.looper)
+    private val main = Handler(android.os.Looper.getMainLooper())
     private val probe = AudioProbe()
     private val wave = ByteArray(1024)
     private var lastWaveSeq = -1L
@@ -37,6 +45,7 @@ class PreviewRenderer(private val ctx: Context, private val surface: Surface, w:
     private var height = h
     private var shownPreset = ""
     private var running = false
+    private var firstFrame = false
 
     private val frame = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
@@ -67,8 +76,12 @@ class PreviewRenderer(private val ctx: Context, private val surface: Surface, w:
             ProjectMNative.setPresetLocked(pm, true)
             ProjectMNative.setHardCut(pm, false, 3600.0, 2.0f)
             ProjectMNative.setFps(pm, Prefs.fps(ctx))
+            // A freshly loaded preset starts almost black and builds its image over the first
+            // frames; run those off-screen (no swap) so the preview does not flicker in.
+            repeat(WARMUP_FRAMES) { ProjectMNative.renderFrame(pm) }
             probe.start()
             running = true
+            firstFrame = true
             Choreographer.getInstance().postFrameCallback(frame)
         }
     }
@@ -124,6 +137,10 @@ class PreviewRenderer(private val ctx: Context, private val surface: Surface, w:
         }
         ProjectMNative.renderFrame(pm)
         EGL14.eglSwapBuffers(display, eglSurface)
+        if (firstFrame) {
+            firstFrame = false
+            main.post(onShown)
+        }
     }
 
     private fun initEgl(): Boolean {
@@ -155,5 +172,6 @@ class PreviewRenderer(private val ctx: Context, private val surface: Surface, w:
     private companion object {
         const val TAG = "preview"
         const val SOFT_CUT_SECONDS = 1.5
+        const val WARMUP_FRAMES = 30
     }
 }

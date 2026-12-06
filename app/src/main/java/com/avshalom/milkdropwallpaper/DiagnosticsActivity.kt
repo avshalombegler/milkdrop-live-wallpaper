@@ -81,6 +81,16 @@ class DiagnosticsActivity : Activity() {
 
         buildIconPicker(root)
 
+        root.addView(header("Full-screen view"))
+        root.addView(Switch(this).apply {
+            text = "Fade into full screen (experimental)"
+            isChecked = Prefs.smoothFullScreenEntry(this@DiagnosticsActivity)
+            setOnCheckedChangeListener { _, on -> Prefs.setSmoothFullScreenEntry(this@DiagnosticsActivity, on) }
+        })
+        root.addView(body().apply {
+            text = "Off: a direct cut. On: fades in the preview image, then cross-fades to the live wallpaper."
+        })
+
         root.addView(header("1. Permissions"))
         permText = body()
         root.addView(permText)

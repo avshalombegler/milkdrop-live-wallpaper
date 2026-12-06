@@ -180,11 +180,19 @@ private fun PresetCard(tick: Long, active: Boolean) {
                     .clickable(enabled = playingNow) {
                         // Covers the moment until the wallpaper draws (see VisualizerActivity).
                         WallpaperStatus.previewSnapshot = previewView?.takeIf { showLive }?.bitmap
-                        // Cross-fade instead of the system's default slide.
+                        val smooth = Prefs.smoothFullScreenEntry(ctx)
+                        // A direct cut by default; the fade is an experimental option in Diagnostics.
+                        // The app holds (stays fully visible) under the fade so nothing shows through.
                         val options = android.app.ActivityOptions.makeCustomAnimation(
-                            ctx, android.R.anim.fade_in, R.anim.hold,
+                            ctx,
+                            if (smooth) android.R.anim.fade_in else R.anim.none,
+                            if (smooth) R.anim.hold else R.anim.none,
                         )
-                        ctx.startActivity(android.content.Intent(ctx, VisualizerActivity::class.java), options.toBundle())
+                        ctx.startActivity(
+                            android.content.Intent(ctx, VisualizerActivity::class.java)
+                                .putExtra(VisualizerActivity.EXTRA_SMOOTH, smooth),
+                            options.toBundle(),
+                        )
                     },
             ) {
                 if (thumb != null && running) {
@@ -257,6 +265,8 @@ private fun LivePreview(modifier: Modifier, onView: (TextureView) -> Unit) {
         modifier = modifier,
         factory = { c ->
             TextureView(c).also(onView).apply {
+                // Hidden until the preview has warmed up, then faded in over the frozen image.
+                alpha = 0f
                 surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                     private var renderer: PreviewRenderer? = null
                     private var surface: Surface? = null
@@ -264,7 +274,9 @@ private fun LivePreview(modifier: Modifier, onView: (TextureView) -> Unit) {
                     override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
                         val sf = Surface(st)
                         surface = sf
-                        renderer = PreviewRenderer(c.applicationContext, sf, w, h)
+                        renderer = PreviewRenderer(c.applicationContext, sf, w, h) {
+                            animate().alpha(1f).setDuration(200).start()
+                        }
                     }
 
                     override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {

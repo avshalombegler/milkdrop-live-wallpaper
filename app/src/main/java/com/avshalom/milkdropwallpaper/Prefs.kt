@@ -131,6 +131,10 @@ object Prefs {
     fun presetLocked(ctx: Context): Boolean = sp(ctx).getBoolean("preset_locked", false)
     fun setPresetLocked(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("preset_locked", v).apply()
 
+    /** Experimental: fade into the full-screen view instead of a cut (Diagnostics). */
+    fun smoothFullScreenEntry(ctx: Context): Boolean = sp(ctx).getBoolean("smooth_fullscreen_entry", false)
+    fun setSmoothFullScreenEntry(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("smooth_fullscreen_entry", v).apply()
+
     fun debugOverlay(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_OVERLAY, true)
 
     fun setDebugOverlay(ctx: Context, on: Boolean) {
