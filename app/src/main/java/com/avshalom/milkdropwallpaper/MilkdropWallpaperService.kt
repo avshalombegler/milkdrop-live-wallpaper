@@ -1,6 +1,9 @@
 package com.avshalom.milkdropwallpaper
 
 import android.Manifest
+import android.app.WallpaperColors
+import android.graphics.Color
+import android.os.Build
 import android.content.pm.PackageManager
 import android.service.wallpaper.WallpaperService
 import android.view.MotionEvent
@@ -36,6 +39,22 @@ class MilkdropWallpaperService : WallpaperService() {
             }
         }
 
+
+        /**
+         * Tells the system this wallpaper is dark, so the status bar and launcher use light
+         * text/icons. Without it the system has no colors for a live wallpaper and keeps the
+         * previous wallpaper's hint. The primary color is the current system accent, so a
+         * wallpaper-based (Material You) theme stays as it is instead of following the visuals.
+         */
+        override fun onComputeColors(): WallpaperColors {
+            val ctx = this@MilkdropWallpaperService
+            return if (Build.VERSION.SDK_INT >= 31) {
+                val accent = Color.valueOf(ctx.getColor(android.R.color.system_accent1_500))
+                WallpaperColors(accent, null, null, WallpaperColors.HINT_SUPPORTS_DARK_THEME)
+            } else {
+                WallpaperColors(Color.valueOf(0xFF0A0A2A.toInt()), null, null)
+            }
+        }
 
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)

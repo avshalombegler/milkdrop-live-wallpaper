@@ -5,7 +5,6 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.os.Build
 import android.util.SizeF
 import android.widget.RemoteViews
@@ -58,9 +57,13 @@ object WidgetUpdater {
             // Locked: inverted colors so the state is obvious at a glance.
             setInt(R.id.btn_lock, "setBackgroundResource", if (locked) R.drawable.widget_btn_bg_active else R.drawable.widget_btn_bg)
             if (Build.VERSION.SDK_INT >= 31) {
+                // Pass the resource, not a resolved color: the launcher resolves it under its own
+                // day/night configuration, the same one it uses for the button background.
+                // Resolving it here used this process's configuration, which can differ
+                // (HyperOS 4: light icon on the light "locked" circle).
                 setColorStateList(
                     R.id.btn_lock, "setImageTintList",
-                    ColorStateList.valueOf(ctx.getColor(if (locked) R.color.widget_bg else R.color.widget_icon)),
+                    if (locked) R.color.widget_bg else R.color.widget_icon,
                 )
             }
             setOnClickPendingIntent(R.id.btn_lock, action(ctx, WidgetActionReceiver.ACTION_LOCK))
