@@ -205,6 +205,14 @@ Java_com_avshalom_milkdropwallpaper_ProjectMNative_nextPreset(JNIEnv*, jclass, j
     projectm_playlist_play_next(inst->playlist, hardCut == JNI_TRUE);
 }
 
+// Current playlist index (cheap; polled every frame to notice preset switches).
+JNIEXPORT jint JNICALL
+Java_com_avshalom_milkdropwallpaper_ProjectMNative_playlistPosition(JNIEnv*, jclass, jlong ptr) {
+    Instance* inst = from(ptr);
+    if (inst == nullptr || inst->playlist == nullptr || inst->presetCount == 0) return -1;
+    return static_cast<jint>(projectm_playlist_get_position(inst->playlist));
+}
+
 JNIEXPORT jint JNICALL
 Java_com_avshalom_milkdropwallpaper_ProjectMNative_presetCount(JNIEnv*, jclass, jlong ptr) {
     Instance* inst = from(ptr);

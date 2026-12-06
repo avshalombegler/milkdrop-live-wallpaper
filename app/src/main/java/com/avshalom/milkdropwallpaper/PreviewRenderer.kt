@@ -76,7 +76,7 @@ class PreviewRenderer(
             ProjectMNative.setPresetLocked(pm, true)
             ProjectMNative.setHardCut(pm, false, 3600.0, 2.0f)
             ProjectMNative.setFps(pm, Prefs.fps(ctx))
-            MeshSizes.current(ctx).let { ProjectMNative.setMeshSize(pm, it.w, it.h) }
+            applyMesh(preset)
             // A freshly loaded preset starts almost black and builds its image over the first
             // frames; run those off-screen (no swap) so the preview does not flicker in.
             repeat(WARMUP_FRAMES) { ProjectMNative.renderFrame(pm) }
@@ -129,6 +129,7 @@ class PreviewRenderer(
         if (preset != shownPreset && preset.endsWith(".milk")) {
             shownPreset = preset
             ProjectMNative.setPresets(pm, arrayOf(preset), false)
+            applyMesh(preset)
         }
         val seq = probe.waveSeq
         if (seq != lastWaveSeq) {
@@ -142,6 +143,11 @@ class PreviewRenderer(
             firstFrame = false
             main.post(onShown)
         }
+    }
+
+    private fun applyMesh(preset: String) {
+        if (pm == 0L || !preset.endsWith(".milk")) return
+        MeshSizes.forPreset(ctx, preset).let { ProjectMNative.setMeshSize(pm, it.w, it.h) }
     }
 
     private fun initEgl(): Boolean {

@@ -202,10 +202,29 @@ class GlRenderer(
         ProjectMNative.setHardCut(pm, Prefs.switchOnDrop(ctx), maxOf(10.0, duration / 2), HARD_CUT_SENSITIVITY)
         ProjectMNative.setBeatSensitivity(pm, Prefs.beatSensitivity(ctx))
         ProjectMNative.setPresetLocked(pm, locked || bench != null)
-        if (bench == null) applyMesh(MeshSizes.current(ctx))
+        if (bench == null) {
+            meshForPosition = -2  // re-evaluate on the next frame
+            checkMesh()
+        }
+    }
+
+    private var playOrder: Array<String> = emptyArray()
+    private var meshForPosition = -2
+    private var appliedMesh: MeshSizes.Size? = null
+
+    /** Applies the grid for the current preset whenever the playlist position changes. */
+    private fun checkMesh() {
+        if (pm == 0L || bench != null) return
+        val pos = ProjectMNative.playlistPosition(pm)
+        if (pos == meshForPosition) return
+        meshForPosition = pos
+        val path = playOrder.getOrNull(pos) ?: return
+        val size = MeshSizes.forPreset(ctx, path)
+        if (size != appliedMesh) applyMesh(size)
     }
 
     private fun applyMesh(size: MeshSizes.Size) {
+        appliedMesh = size
         ProjectMNative.setMeshSize(pm, size.w, size.h)
         WallpaperStatus.meshLabel = size.label
     }
@@ -353,7 +372,10 @@ class GlRenderer(
      */
     private fun loadPlayOrder(hardCut: Boolean) {
         val order = PresetLibrary.playOrder(ctx)
+        playOrder = order
+        meshForPosition = -2
         ProjectMNative.setPresets(pm, order, hardCut)
+        checkMesh()
         WallpaperStatus.presetCount = order.toSet().size
     }
 
@@ -522,6 +544,7 @@ class GlRenderer(
     }
 
     private fun renderProjectM(copyToFreeze: Boolean) {
+        checkMesh()
         val seq = probe.waveSeq
         if (seq != lastWaveSeq) {
             lastWaveSeq = seq

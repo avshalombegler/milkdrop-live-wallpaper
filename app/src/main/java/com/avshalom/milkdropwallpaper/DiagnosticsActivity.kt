@@ -90,15 +90,19 @@ class DiagnosticsActivity : Activity() {
                 "(landscape-shaped); the others fit a tall screen. Takes effect immediately."
         })
         root.addView(RadioGroup(this).apply {
+            addView(RadioButton(this@DiagnosticsActivity).apply {
+                id = 999
+                text = "Auto per preset (default): 48x96 / 32x64 / 24x48 by per_pixel line count"
+            })
             MeshSizes.all.forEachIndexed { i, size ->
                 addView(RadioButton(this@DiagnosticsActivity).apply {
                     id = 1000 + i
-                    text = "${size.label}  (${size.points} points)" + if (i == 0) "  default" else ""
+                    text = "${size.label}  (${size.points} points)" + if (i == 0) "  projectM default" else ""
                 })
             }
-            check(1000 + Prefs.meshIndex(this@DiagnosticsActivity))
+            check(Prefs.meshIndex(this@DiagnosticsActivity).let { if (it in MeshSizes.all.indices) 1000 + it else 999 })
             setOnCheckedChangeListener { _, id ->
-                Prefs.setMeshIndex(this@DiagnosticsActivity, id - 1000)
+                Prefs.setMeshIndex(this@DiagnosticsActivity, if (id == 999) MeshSizes.AUTO else id - 1000)
                 WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
             }
         })
