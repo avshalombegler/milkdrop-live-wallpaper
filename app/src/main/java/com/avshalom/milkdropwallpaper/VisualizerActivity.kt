@@ -22,7 +22,8 @@ import android.widget.ImageView
  *
  * The wallpaper needs a moment to wake up and draw after becoming visible; until then the
  * screen would be black. A snapshot of the in-app preview (or the frozen thumbnail) covers
- * that moment and fades out once the wallpaper has drawn a few frames.
+ * that moment and fades out once the opening transition has ended (the app is no longer
+ * behind it) and the wallpaper has drawn a few frames.
  */
 class VisualizerActivity : Activity() {
 
@@ -30,12 +31,15 @@ class VisualizerActivity : Activity() {
     private var cover: ImageView? = null
     private var startFrames = 0L
     private var startedAt = 0L
+    /** The app stays visible under this window until the opening transition ends. */
+    @Volatile private var entered = false
 
     private val waitForWallpaper = object : Runnable {
         override fun run() {
             val c = cover ?: return
             val drawn = WallpaperStatus.liveFrames - startFrames >= FRAMES_BEFORE_REVEAL
-            if (drawn || SystemClock.uptimeMillis() - startedAt > MAX_COVER_MS) {
+            val timedOut = SystemClock.uptimeMillis() - startedAt > MAX_COVER_MS
+            if ((entered && drawn) || timedOut) {
                 c.animate().alpha(0f).setDuration(FADE_MS).withEndAction {
                     (c.parent as? FrameLayout)?.removeView(c)
                     cover = null
@@ -75,6 +79,11 @@ class VisualizerActivity : Activity() {
         if (cover != null) handler.post(waitForWallpaper)
     }
 
+    override fun onEnterAnimationComplete() {
+        super.onEnterAnimationComplete()
+        entered = true
+    }
+
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
@@ -99,7 +108,7 @@ class VisualizerActivity : Activity() {
 
     private companion object {
         const val FRAMES_BEFORE_REVEAL = 3
-        const val MAX_COVER_MS = 1500L
+        const val MAX_COVER_MS = 2000L
         const val FADE_MS = 250L
     }
 }
