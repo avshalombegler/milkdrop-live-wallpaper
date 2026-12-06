@@ -57,15 +57,6 @@ fun SettingsScreen() {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SectionCard(stringResource(R.string.presets_playback)) {
-            SwitchRow(stringResource(R.string.presets_new_track), stringResource(R.string.presets_new_track_sub), newTrack) {
-                newTrack = it
-                Prefs.setSwitchOnNewTrack(ctx, it)
-            }
-            SwitchRow(stringResource(R.string.settings_drop), stringResource(R.string.settings_drop_sub), onDrop) {
-                onDrop = it
-                Prefs.setSwitchOnDrop(ctx, it)
-                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
-            }
             ChoiceRow(
                 stringResource(if (onDrop) R.string.presets_duration_max else R.string.presets_duration),
                 listOf("15s" to 15, "30s" to 30, "1m" to 60, "2m" to 120, "5m" to 300),
@@ -73,6 +64,15 @@ fun SettingsScreen() {
             ) {
                 duration = it
                 Prefs.setPresetDurationSec(ctx, it)
+                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
+            }
+            SwitchRow(stringResource(R.string.presets_new_track), null, newTrack) {
+                newTrack = it
+                Prefs.setSwitchOnNewTrack(ctx, it)
+            }
+            SwitchRow(stringResource(R.string.settings_drop), stringResource(R.string.settings_drop_sub), onDrop) {
+                onDrop = it
+                Prefs.setSwitchOnDrop(ctx, it)
                 WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
             }
             SwitchRow(stringResource(R.string.settings_skip_dark), stringResource(R.string.settings_skip_dark_sub), skipDark) {

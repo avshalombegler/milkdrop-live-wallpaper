@@ -2,6 +2,16 @@ package com.avshalom.milkdropwallpaper.ui
 
 import android.Manifest
 import android.graphics.BitmapFactory
+import android.graphics.SurfaceTexture
+import android.view.Surface
+import android.view.TextureView
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.avshalom.milkdropwallpaper.PlaybackMonitor
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -28,7 +38,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -124,43 +133,56 @@ private fun PresetCard(tick: Long, active: Boolean) {
         if (f.exists()) BitmapFactory.decodeFile(f.path)?.asImageBitmap() else null
     }
 
+    // The live preview runs only while this screen is in front and music plays.
+    val monitor = remember { PlaybackMonitor(ctx) }
+    val playingNow = remember(tick) { running && monitor.decide().playing }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var resumed by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            resumed = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    val showLive = playingNow && resumed && AppActions.hasMic(ctx)
+
     SectionCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (running) {
+            Text(
+                PresetLibrary.category(path),
+                Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        } else {
+            Text(
+                stringResource(R.string.home_no_preset),
+                Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(
                 Modifier
-                    .width(108.dp)
+                    .width(150.dp)
                     .aspectRatio(thumb?.let { it.width.toFloat() / it.height } ?: 0.46f)
                     .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     // Full screen only while music plays (the wallpaper is then live behind it).
-                    .clickable(enabled = running && WallpaperStatus.playing && WallpaperStatus.pauseReason == null) {
+                    .clickable(enabled = playingNow) {
                         ctx.startActivity(android.content.Intent(ctx, VisualizerActivity::class.java))
                     },
             ) {
                 if (thumb != null && running) {
                     Image(thumb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (running) {
-                    Text(
-                        PresetLibrary.category(path),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
-                } else {
-                    Text(
-                        stringResource(R.string.home_no_preset),
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                StatusPill(running)
+                if (showLive) LivePreview(Modifier.fillMaxSize())
             }
         }
         Spacer(Modifier.height(18.dp))
@@ -220,41 +242,38 @@ private fun BigButton(icon: Int, description: String, enabled: Boolean, active: 
     }
 }
 
+/** A TextureView (clips to rounded corners, unlike SurfaceView) driven by [PreviewRenderer]. */
 @Composable
-private fun StatusPill(running: Boolean) {
-    val ctx = LocalContext.current
-    val text = when {
-        !running -> stringResource(R.string.status_inactive)
-        WallpaperStatus.state == "LIVE" -> stringResource(R.string.status_live, WallpaperStatus.fps)
-        WallpaperStatus.pauseReason != null -> stringResource(R.string.status_paused, pauseReasonText(WallpaperStatus.pauseReason!!))
-        WallpaperStatus.playing -> stringResource(R.string.status_frozen_app_open)
-        else -> stringResource(R.string.status_frozen_idle)
-    }
-    val pkg = WallpaperStatus.playingPackage
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-        Text(
-            text,
-            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-    }
-    if (running && WallpaperStatus.playing && pkg != null) {
-        Spacer(Modifier.height(6.dp))
-        Text(
-            stringResource(R.string.status_playing_from, remember(pkg) { AppActions.appLabel(ctx, pkg) }),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
+private fun LivePreview(modifier: Modifier) {
+    AndroidView(
+        modifier = modifier,
+        factory = { c ->
+            TextureView(c).apply {
+                surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                    private var renderer: PreviewRenderer? = null
+                    private var surface: Surface? = null
 
-@Composable
-fun pauseReasonText(reason: String): String = when {
-    reason.startsWith("lock") -> stringResource(R.string.reason_lock)
-    reason.startsWith("battery saver") -> stringResource(R.string.reason_saver)
-    reason.startsWith("phone is hot") -> stringResource(R.string.reason_hot)
-    reason.startsWith("battery below") -> stringResource(R.string.reason_low_battery)
-    else -> reason
+                    override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
+                        val sf = Surface(st)
+                        surface = sf
+                        renderer = PreviewRenderer(c.applicationContext, sf, w, h)
+                    }
+
+                    override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {
+                        renderer?.resize(w, h)
+                    }
+
+                    override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                        renderer?.release()
+                        renderer = null
+                        surface?.release()
+                        surface = null
+                        return true
+                    }
+
+                    override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
+                }
+            }
+        },
+    )
 }
