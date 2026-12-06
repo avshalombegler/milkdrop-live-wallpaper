@@ -177,7 +177,11 @@ private fun PresetCard(tick: Long, active: Boolean) {
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     // Full screen only while music plays (the wallpaper is then live behind it).
                     .clickable(enabled = playingNow) {
-                        ctx.startActivity(android.content.Intent(ctx, VisualizerActivity::class.java))
+                        // Cross-fade instead of the system's default slide.
+                        val options = android.app.ActivityOptions.makeCustomAnimation(
+                            ctx, android.R.anim.fade_in, android.R.anim.fade_out,
+                        )
+                        ctx.startActivity(android.content.Intent(ctx, VisualizerActivity::class.java), options.toBundle())
                     },
             ) {
                 if (thumb != null && running) {
