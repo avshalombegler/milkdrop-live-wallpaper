@@ -122,4 +122,7 @@
     <string name="theme_dark">כהה</string>
     <string name="settings_dynamic">צבעים דינמיים</string>
     <string name="settings_dynamic_sub">צבעים לפי ערכת הנושא של המערכת. הווידג\'טים תמיד עוקבים אחרי המערכת.</string>
+    <string name="settings_render_scale">רזולוציית רינדור</string>
+    <string name="settings_render_full">מלאה</string>
+    <string name="settings_render_scale_note">רזולוציה נמוכה יותר חוסכת סוללה ומעבד גרפי, והתמונה מעט רכה יותר.</string>
 </resources>

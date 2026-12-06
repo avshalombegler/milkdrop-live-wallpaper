@@ -105,11 +105,7 @@ class GlRenderer(
         if (windowSurface == EGL14.EGL_NO_SURFACE) return@post
         makeCurrent(windowSurface)
         ensureProjectM()
-        if (pm != 0L && (pmWidth != w || pmHeight != h)) {
-            ProjectMNative.resize(pm, w, h)
-            pmWidth = w
-            pmHeight = h
-        }
+        updatePmSize()
         if (live) startLoop() else presentFrozen()
     }
 
@@ -185,6 +181,7 @@ class GlRenderer(
 
     private fun applySettingsNow() {
         targetFps = Prefs.fps(ctx)
+        renderScale = Prefs.renderScale(ctx).coerceIn(25, 100) / 100f
         autoSkipDark = Prefs.autoSkipDark(ctx)
         locked = Prefs.presetLocked(ctx)
         overlay.touchEnabled = Prefs.touchEffects(ctx)
@@ -195,6 +192,7 @@ class GlRenderer(
         overlay.effectType = Prefs.touchEffectType(ctx)
         if (pm == 0L) return
         ProjectMNative.setFps(pm, targetFps)
+        updatePmSize()
         val duration = Prefs.presetDurationSec(ctx).toDouble()
         ProjectMNative.setPresetDuration(pm, duration)
         // Drop switching: "preset duration" stays the maximum; a drop may switch earlier,
@@ -408,6 +406,8 @@ class GlRenderer(
                 pm = 0L
             }
             if (freezeTex != 0) GLES30.glDeleteTextures(1, intArrayOf(freezeTex), 0)
+            if (scaleTex != 0) GLES30.glDeleteTextures(1, intArrayOf(scaleTex), 0)
+            scaleTex = 0
             if (blitProgram != 0) GLES30.glDeleteProgram(blitProgram)
             if (blitVao != 0) GLES30.glDeleteVertexArrays(1, intArrayOf(blitVao), 0)
             overlay.release()
@@ -543,6 +543,56 @@ class GlRenderer(
         publishPreset()
     }
 
+    // ---------- render resolution ----------
+    // projectM 4.1 always draws its final image to the window (framebuffer 0). At a reduced
+    // render scale it draws into the lower-left pmWidth x pmHeight of the window; that area is
+    // copied into [scaleTex] and stretched over the whole window (linear filtering).
+
+    private var renderScale = 1f
+    private var scaleTex = 0
+    private var scaleTexW = 0
+    private var scaleTexH = 0
+
+    private fun scaled(v: Int) = maxOf(1, Math.round(v * renderScale))
+
+    private fun updatePmSize() {
+        if (pm == 0L || width <= 0 || height <= 0) return
+        val w = scaled(width)
+        val h = scaled(height)
+        if (w == pmWidth && h == pmHeight) return
+        ProjectMNative.resize(pm, w, h)
+        pmWidth = w
+        pmHeight = h
+        // The frozen copy no longer matches what projectM draws; rebuild it on the next freeze.
+        freezeValid = false
+    }
+
+    private fun upscaleToWindow() {
+        if (scaleTex == 0 || scaleTexW != pmWidth || scaleTexH != pmHeight) {
+            if (scaleTex == 0) {
+                val t = IntArray(1)
+                GLES30.glGenTextures(1, t, 0)
+                scaleTex = t[0]
+            }
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, scaleTex)
+            GLES30.glTexImage2D(
+                GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA, pmWidth, pmHeight, 0,
+                GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null,
+            )
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+            scaleTexW = pmWidth
+            scaleTexH = pmHeight
+        }
+        GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, 0)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, scaleTex)
+        GLES30.glCopyTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, 0, 0, pmWidth, pmHeight)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+        drawTexture(scaleTex, 0, width, height)
+    }
+
     private fun renderProjectM(copyToFreeze: Boolean) {
         checkMesh()
         val seq = probe.waveSeq
@@ -554,6 +604,7 @@ class GlRenderer(
         val pulse = overlay.takePulse(pulseBuf)
         if (pulse > 0) ProjectMNative.addPcmU8Mono(pm, pulseBuf, pulse)
         ProjectMNative.renderFrame(pm)
+        if (pmWidth != width || pmHeight != height) upscaleToWindow()
         if (copyToFreeze) copyFramebufferToFreezeTexture()
     }
 
@@ -637,7 +688,9 @@ class GlRenderer(
         }
     }
 
-    private fun drawFreezeTexture(fbo: Int, vw: Int, vh: Int) {
+    private fun drawFreezeTexture(fbo: Int, vw: Int, vh: Int) = drawTexture(freezeTex, fbo, vw, vh)
+
+    private fun drawTexture(tex: Int, fbo: Int, vw: Int, vh: Int) {
         if (blitProgram == 0) {
             blitProgram = buildProgram(BLIT_VS, BLIT_FS)
             val v = IntArray(1)
@@ -652,7 +705,7 @@ class GlRenderer(
         GLES30.glUseProgram(blitProgram)
         GLES30.glBindVertexArray(blitVao)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, freezeTex)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex)
         GLES30.glUniform1i(GLES30.glGetUniformLocation(blitProgram, "tex"), 0)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         GLES30.glBindVertexArray(0)
@@ -668,7 +721,7 @@ class GlRenderer(
             pm = ProjectMNative.create(
                 emptyArray(),
                 PresetInstaller.textureDir(ctx).absolutePath,
-                width, height,
+                scaled(width), scaled(height),
                 Prefs.presetDurationSec(ctx).toDouble(), SOFT_CUT_SECONDS,
             )
         } catch (t: Throwable) {
@@ -679,8 +732,8 @@ class GlRenderer(
             fail("projectm_create() returned null")
             return
         }
-        pmWidth = width
-        pmHeight = height
+        pmWidth = scaled(width)
+        pmHeight = scaled(height)
         loadPlayOrder(true)
         applySettingsNow()
         WallpaperStatus.state = if (live) "LIVE" else "FROZEN"

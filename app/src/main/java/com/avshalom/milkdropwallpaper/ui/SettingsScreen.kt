@@ -43,6 +43,7 @@ fun SettingsScreen() {
     var effect by remember { mutableIntStateOf(Prefs.touchEffectType(ctx).let { if (it == 2) 0 else it }) }
     fun applyNow() = WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
     var fps by remember { mutableIntStateOf(Prefs.fps(ctx)) }
+    var renderScale by remember { mutableIntStateOf(Prefs.renderScale(ctx)) }
     var skipDark by remember { mutableStateOf(Prefs.autoSkipDark(ctx)) }
     var lock by remember { mutableStateOf(Prefs.animateOnLockScreen(ctx)) }
     var saver by remember { mutableStateOf(Prefs.pauseInBatterySaver(ctx)) }
@@ -165,6 +166,20 @@ fun SettingsScreen() {
             }
             Text(
                 stringResource(R.string.settings_fps_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ChoiceRow(
+                stringResource(R.string.settings_render_scale),
+                listOf("\u200E50%" to 50, "\u200E75%" to 75, stringResource(R.string.settings_render_full) to 100),
+                renderScale,
+            ) {
+                renderScale = it
+                Prefs.setRenderScale(ctx, it)
+                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
+            }
+            Text(
+                stringResource(R.string.settings_render_scale_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

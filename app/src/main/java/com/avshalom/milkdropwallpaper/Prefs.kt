@@ -79,6 +79,10 @@ object Prefs {
     fun fps(ctx: Context): Int = sp(ctx).getInt("fps", 30)
     fun setFps(ctx: Context, v: Int) = sp(ctx).edit().putInt("fps", v).apply()
 
+    /** Render resolution in percent of the screen (50, 75 or 100). */
+    fun renderScale(ctx: Context): Int = sp(ctx).getInt("render_scale", 100)
+    fun setRenderScale(ctx: Context, v: Int) = sp(ctx).edit().putInt("render_scale", v).apply()
+
     /** Fixed at projectM's default; the setting was removed (no visible benefit). */
     fun beatSensitivity(@Suppress("UNUSED_PARAMETER") ctx: Context): Float = 1.0f
 

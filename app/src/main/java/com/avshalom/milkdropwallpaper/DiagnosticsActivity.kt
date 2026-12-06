@@ -40,7 +40,6 @@ class DiagnosticsActivity : Activity() {
     private lateinit var permText: TextView
     private lateinit var visText: TextView
     private lateinit var playbackText: TextView
-    private lateinit var appsBox: LinearLayout
     private lateinit var wallpaperText: TextView
     private lateinit var benchText: TextView
     private lateinit var presetsText: TextView
@@ -62,7 +61,6 @@ class DiagnosticsActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        refreshApps()
         startProbe()
         handler.post(refresher)
     }
@@ -126,7 +124,7 @@ class DiagnosticsActivity : Activity() {
             text = "Off: a direct cut. On: fades in the preview image, then cross-fades to the live wallpaper."
         })
 
-        root.addView(header("1. Permissions"))
+        root.addView(header("Permissions"))
         permText = body()
         root.addView(permText)
         root.addView(button("Grant microphone (needed by Visualizer)") {
@@ -136,26 +134,18 @@ class DiagnosticsActivity : Activity() {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         })
 
-        root.addView(header("2. Visualizer on output mix (session 0)"))
+        root.addView(header("Visualizer on output mix (session 0)"))
         visText = body()
         root.addView(visText)
         spectrum = SpectrumView(this, probe)
         root.addView(spectrum, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(160)))
         root.addView(button("Restart Visualizer") { startProbe() })
 
-        root.addView(header("3. What is playing"))
+        root.addView(header("What is playing"))
         playbackText = body()
         root.addView(playbackText)
 
-        root.addView(header("4. Apps the wallpaper listens to"))
-        root.addView(body().apply {
-            text = "Play something in an app once if it is missing here; it will be added automatically."
-        })
-        appsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(appsBox)
-        root.addView(button("Refresh app list") { refreshApps() })
-
-        root.addView(header("5. MilkDrop wallpaper"))
+        root.addView(header("MilkDrop wallpaper"))
         root.addView(button("Set MilkDrop live wallpaper") { openWallpaperPicker(MilkdropWallpaperService::class.java) })
         wallpaperText = body()
         root.addView(wallpaperText)
@@ -181,7 +171,7 @@ class DiagnosticsActivity : Activity() {
         })
         root.addView(button("Set test bars wallpaper") { openWallpaperPicker(SpectrumWallpaperService::class.java) })
 
-        root.addView(header("6. Report"))
+        root.addView(header("Report"))
         root.addView(button("Share diagnostic report") { shareReport() })
         root.addView(button("Copy report to clipboard") { copyReport() })
 
@@ -313,7 +303,6 @@ class DiagnosticsActivity : Activity() {
         if (sessionsText != lastSessionsSummary) {
             lastSessionsSummary = sessionsText
             addLog("Sessions changed:\n$sessionsText")
-            refreshApps()
         }
         playbackText.text = "isMusicActive(): ${monitor.isMusicActive()}\n" +
             "Media sessions:\n$sessionsText\n" +
@@ -342,26 +331,6 @@ class DiagnosticsActivity : Activity() {
             "=> $verdict"
     }
 
-    private fun refreshApps() {
-        if (!::appsBox.isInitialized) return
-        appsBox.removeAllViews()
-        val blocked = Prefs.blocked(this)
-        val apps = PlaybackMonitor.mediaApps(this)
-        if (apps.isEmpty()) {
-            appsBox.addView(body().apply { text = "(no media apps found yet)" })
-        }
-        for ((pkg, label) in apps) {
-            appsBox.addView(Switch(this).apply {
-                text = "$label\n$pkg"
-                isChecked = pkg !in blocked
-                setPadding(0, dp(4), 0, dp(4))
-                setOnCheckedChangeListener { _, on ->
-                    Prefs.setAllowed(this@DiagnosticsActivity, pkg, on)
-                    addLog("Allowlist: $pkg -> ${if (on) "listen" else "ignore"}")
-                }
-            })
-        }
-    }
 
     private fun openWallpaperPicker(service: Class<*>) {
         val component = ComponentName(this, service)

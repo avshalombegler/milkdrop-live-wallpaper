@@ -122,4 +122,7 @@
     <string name="theme_dark">Dark</string>
     <string name="settings_dynamic">Dynamic colors</string>
     <string name="settings_dynamic_sub">Use the colors of the system theme. Widgets always follow the system.</string>
+    <string name="settings_render_scale">Render resolution</string>
+    <string name="settings_render_full">Full</string>
+    <string name="settings_render_scale_note">A lower resolution saves battery and graphics power; the image is a little softer.</string>
 </resources>
