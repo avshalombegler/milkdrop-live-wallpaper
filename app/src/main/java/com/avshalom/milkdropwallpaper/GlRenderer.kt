@@ -225,15 +225,40 @@ class GlRenderer(
         var wallStart = 0L
         var procTicksStart = 0L
         val results = StringBuilder()
+        var preset = ""
     }
 
     private var bench: Bench? = null
 
-    fun startMeshBenchmark() = gl.post {
-        if (pm == 0L) return@post
-        bench = Bench()
-        ProjectMNative.setPresetLocked(pm, true)
-        WallpaperStatus.meshBenchmark = "Waiting: play music and go to the home screen."
+    /**
+     * Picks the preset with the most per-vertex ("per_pixel_") equation lines, the worst
+     * case for mesh size, loads it and starts the benchmark. The play order is rebuilt after.
+     */
+    fun startMeshBenchmark() {
+        WallpaperStatus.meshBenchmark = "Finding the preset with the most per-vertex equations..."
+        Thread {
+            var best = ""
+            var bestLines = -1
+            for (f in PresetLibrary.playableFiles(ctx)) {
+                val n = try {
+                    java.io.File(f).useLines { lines -> lines.count { it.trimStart().startsWith("per_pixel_") } }
+                } catch (e: Exception) {
+                    0
+                }
+                if (n > bestLines) {
+                    bestLines = n
+                    best = f
+                }
+            }
+            gl.post {
+                if (pm == 0L || best.isEmpty()) return@post
+                bench = Bench().apply { preset = "${best.substringAfterLast('/')} ($bestLines per_pixel lines)" }
+                ProjectMNative.setPresets(pm, arrayOf(best), true)
+                ProjectMNative.setPresetLocked(pm, true)
+                afterPresetSwitch()
+                WallpaperStatus.meshBenchmark = "Preset: ${bench?.preset}\nWaiting: play music and go to the home screen."
+            }
+        }.start()
     }
 
     private fun benchTick(now: Long, frameCpuNs: Long) {
@@ -243,7 +268,7 @@ class GlRenderer(
             applyMesh(sizes[b.step])
             b.phaseStart = now
             b.measuring = false
-            WallpaperStatus.meshBenchmark = "Running ${b.step + 1}/${sizes.size}: ${sizes[b.step].label}\n" + b.results
+            WallpaperStatus.meshBenchmark = "Preset: ${b.preset}\nRunning ${b.step + 1}/${sizes.size}: ${sizes[b.step].label}\n" + b.results
             return
         }
         if (!b.measuring) {
@@ -275,9 +300,11 @@ class GlRenderer(
         b.phaseStart = 0L
         if (b.step >= sizes.size) {
             bench = null
-            WallpaperStatus.meshBenchmark = "Done (preset: ${WallpaperStatus.currentPreset.substringAfterLast('/')})\n" +
+            WallpaperStatus.meshBenchmark = "Done. Preset: ${b.preset}\n" +
                 "% core = share of one CPU core\n" + b.results
             applySettingsNow()
+            loadPlayOrder(true)
+            afterPresetSwitch()
         }
     }
 
