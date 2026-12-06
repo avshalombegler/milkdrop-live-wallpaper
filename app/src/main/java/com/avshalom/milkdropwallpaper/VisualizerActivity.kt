@@ -2,38 +2,82 @@ package com.avshalom.milkdropwallpaper
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.MotionEvent
-import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.ImageView
 
 /**
  * Full-screen view of the live wallpaper. The window is transparent and shows the
  * wallpaper behind it, so no second projectM instance is needed: the wallpaper engine
  * simply becomes visible and animates. Any touch closes it.
+ *
+ * The wallpaper needs a moment to wake up and draw after becoming visible; until then the
+ * screen would be black. A snapshot of the in-app preview (or the frozen thumbnail) covers
+ * that moment and fades out once the wallpaper has drawn a few frames.
  */
 class VisualizerActivity : Activity() {
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var cover: ImageView? = null
+    private var startFrames = 0L
+    private var startedAt = 0L
+
+    private val waitForWallpaper = object : Runnable {
+        override fun run() {
+            val c = cover ?: return
+            val drawn = WallpaperStatus.liveFrames - startFrames >= FRAMES_BEFORE_REVEAL
+            if (drawn || SystemClock.uptimeMillis() - startedAt > MAX_COVER_MS) {
+                c.animate().alpha(0f).setDuration(FADE_MS).withEndAction {
+                    (c.parent as? FrameLayout)?.removeView(c)
+                    cover = null
+                }.start()
+            } else {
+                handler.postDelayed(this, 16)
+            }
+        }
+    }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Android 14+: fade both ways; some ROMs (HyperOS 4) otherwise slide the app away.
         if (Build.VERSION.SDK_INT >= 34) {
             overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, android.R.anim.fade_in, android.R.anim.fade_out)
-            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, android.R.anim.fade_in, android.R.anim.fade_out)
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.setDecorFitsSystemWindows(false)
-        val root = View(this).apply {
+        val root = FrameLayout(this).apply {
             setOnTouchListener { _, e ->
                 if (e.actionMasked == MotionEvent.ACTION_DOWN) close()
                 true
             }
         }
+        val snapshot = WallpaperStatus.previewSnapshot.also { WallpaperStatus.previewSnapshot = null }
+            ?: WallpaperStatus.thumbnailFile(this).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) }
+        if (snapshot != null) {
+            cover = ImageView(this).apply {
+                setImageBitmap(snapshot)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+            }
+            root.addView(cover, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        }
         setContentView(root)
+        startFrames = WallpaperStatus.liveFrames
+        startedAt = SystemClock.uptimeMillis()
+        if (cover != null) handler.post(waitForWallpaper)
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -48,9 +92,14 @@ class VisualizerActivity : Activity() {
 
     private fun close() {
         finish()
-        if (Build.VERSION.SDK_INT < 34) {
-            @Suppress("DEPRECATION")
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-        }
+        // Works on every version for closing (the Android 14 close override was ignored on HyperOS 4).
+        @Suppress("DEPRECATION")
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+    }
+
+    private companion object {
+        const val FRAMES_BEFORE_REVEAL = 3
+        const val MAX_COVER_MS = 1500L
+        const val FADE_MS = 250L
     }
 }

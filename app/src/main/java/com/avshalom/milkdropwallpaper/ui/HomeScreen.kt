@@ -147,6 +147,7 @@ private fun PresetCard(tick: Long, active: Boolean) {
         onDispose { lifecycle.removeObserver(observer) }
     }
     val showLive = playingNow && resumed && AppActions.hasMic(ctx)
+    var previewView by remember { mutableStateOf<TextureView?>(null) }
 
     SectionCard {
         if (running) {
@@ -177,6 +178,8 @@ private fun PresetCard(tick: Long, active: Boolean) {
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     // Full screen only while music plays (the wallpaper is then live behind it).
                     .clickable(enabled = playingNow) {
+                        // Covers the moment until the wallpaper draws (see VisualizerActivity).
+                        WallpaperStatus.previewSnapshot = previewView?.takeIf { showLive }?.bitmap
                         // Cross-fade instead of the system's default slide.
                         val options = android.app.ActivityOptions.makeCustomAnimation(
                             ctx, android.R.anim.fade_in, android.R.anim.fade_out,
@@ -187,7 +190,7 @@ private fun PresetCard(tick: Long, active: Boolean) {
                 if (thumb != null && running) {
                     Image(thumb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
-                if (showLive) LivePreview(Modifier.fillMaxSize())
+                if (showLive) LivePreview(Modifier.fillMaxSize()) { previewView = it }
             }
         }
         Spacer(Modifier.height(18.dp))
@@ -249,11 +252,11 @@ private fun BigButton(icon: Int, description: String, enabled: Boolean, active: 
 
 /** A TextureView (clips to rounded corners, unlike SurfaceView) driven by [PreviewRenderer]. */
 @Composable
-private fun LivePreview(modifier: Modifier) {
+private fun LivePreview(modifier: Modifier, onView: (TextureView) -> Unit) {
     AndroidView(
         modifier = modifier,
         factory = { c ->
-            TextureView(c).apply {
+            TextureView(c).also(onView).apply {
                 surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                     private var renderer: PreviewRenderer? = null
                     private var surface: Surface? = null

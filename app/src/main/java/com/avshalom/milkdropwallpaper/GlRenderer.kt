@@ -298,6 +298,7 @@ class GlRenderer(
             if (autoSkipDark) checkDark(now)
             overlay.draw(width, height, withRipples = true)
             swap()
+            WallpaperStatus.liveFrames++
             countFps(now)
             if (now - lastPresetPoll > 1000) {
                 lastPresetPoll = now

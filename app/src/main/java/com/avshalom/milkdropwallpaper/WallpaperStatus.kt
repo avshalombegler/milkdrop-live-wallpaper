@@ -34,6 +34,12 @@ object WallpaperStatus {
     @Volatile var playingPackage: String? = null
     @Volatile var darkSkips = 0
 
+    /** Frames the wallpaper has put on screen while live; lets the full-screen view know it is drawing. */
+    @Volatile var liveFrames = 0L
+
+    /** Last frame of the in-app preview, handed to the full-screen view to cover its first moments. */
+    @Volatile var previewSnapshot: android.graphics.Bitmap? = null
+
     /** Bumped each time a new frozen-frame thumbnail is written. */
     @Volatile var thumbnailVersion = 0
 
