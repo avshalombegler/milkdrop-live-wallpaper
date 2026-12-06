@@ -182,7 +182,7 @@ private fun PresetCard(tick: Long, active: Boolean) {
                         WallpaperStatus.previewSnapshot = previewView?.takeIf { showLive }?.bitmap
                         // Cross-fade instead of the system's default slide.
                         val options = android.app.ActivityOptions.makeCustomAnimation(
-                            ctx, android.R.anim.fade_in, android.R.anim.fade_out,
+                            ctx, android.R.anim.fade_in, R.anim.hold,
                         )
                         ctx.startActivity(android.content.Intent(ctx, VisualizerActivity::class.java), options.toBundle())
                     },
