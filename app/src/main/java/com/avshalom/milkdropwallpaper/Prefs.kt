@@ -131,6 +131,10 @@ object Prefs {
     fun presetLocked(ctx: Context): Boolean = sp(ctx).getBoolean("preset_locked", false)
     fun setPresetLocked(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("preset_locked", v).apply()
 
+    /** Index into [MeshSizes.all] (Diagnostics for now). */
+    fun meshIndex(ctx: Context): Int = sp(ctx).getInt("mesh_index", 0)
+    fun setMeshIndex(ctx: Context, v: Int) = sp(ctx).edit().putInt("mesh_index", v).apply()
+
     /** Experimental: fade into the full-screen view instead of a cut (Diagnostics). */
     fun smoothFullScreenEntry(ctx: Context): Boolean = sp(ctx).getBoolean("smooth_fullscreen_entry", false)
     fun setSmoothFullScreenEntry(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("smooth_fullscreen_entry", v).apply()

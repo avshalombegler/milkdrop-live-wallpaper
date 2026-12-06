@@ -33,6 +33,9 @@ object WallpaperStatus {
     @Volatile var playing = false
     @Volatile var playingPackage: String? = null
     @Volatile var darkSkips = 0
+    @Volatile var meshLabel = "-"
+    /** Mesh benchmark progress/results (Diagnostics). */
+    @Volatile var meshBenchmark = ""
 
     /** Frames the wallpaper has put on screen while live; lets the full-screen view know it is drawing. */
     @Volatile var liveFrames = 0L
@@ -56,5 +59,6 @@ object WallpaperStatus {
             "Playing source: $source\n" +
             "Paused by:      ${pauseReason ?: "-"}\n" +
             "Dark skips:     $darkSkips\n" +
+            "Mesh:           $meshLabel\n" +
             "Last error:     ${lastError ?: "-"}"
 }

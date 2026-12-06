@@ -76,6 +76,7 @@ class PreviewRenderer(
             ProjectMNative.setPresetLocked(pm, true)
             ProjectMNative.setHardCut(pm, false, 3600.0, 2.0f)
             ProjectMNative.setFps(pm, Prefs.fps(ctx))
+            MeshSizes.current(ctx).let { ProjectMNative.setMeshSize(pm, it.w, it.h) }
             // A freshly loaded preset starts almost black and builds its image over the first
             // frames; run those off-screen (no swap) so the preview does not flicker in.
             repeat(WARMUP_FRAMES) { ProjectMNative.renderFrame(pm) }

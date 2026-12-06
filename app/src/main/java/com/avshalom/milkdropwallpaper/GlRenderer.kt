@@ -10,6 +10,7 @@ import android.opengl.EGLSurface
 import android.opengl.GLES30
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Debug
 import android.os.SystemClock
 import android.util.Log
 import android.view.Choreographer
@@ -200,7 +201,92 @@ class GlRenderer(
         // but only after half of it (at least 10 s).
         ProjectMNative.setHardCut(pm, Prefs.switchOnDrop(ctx), maxOf(10.0, duration / 2), HARD_CUT_SENSITIVITY)
         ProjectMNative.setBeatSensitivity(pm, Prefs.beatSensitivity(ctx))
-        ProjectMNative.setPresetLocked(pm, locked)
+        ProjectMNative.setPresetLocked(pm, locked || bench != null)
+        if (bench == null) applyMesh(MeshSizes.current(ctx))
+    }
+
+    private fun applyMesh(size: MeshSizes.Size) {
+        ProjectMNative.setMeshSize(pm, size.w, size.h)
+        WallpaperStatus.meshLabel = size.label
+    }
+
+    // ---------- mesh benchmark (Diagnostics) ----------
+
+    /**
+     * Cycles through [MeshSizes.all] on the current (locked) preset while the wallpaper is
+     * live, measuring the render thread's CPU time per frame and the whole process's CPU use.
+     */
+    private class Bench {
+        var step = 0
+        var phaseStart = 0L      // elapsedRealtime when the current size was applied
+        var measuring = false
+        var cpuNs = 0L
+        var frames = 0
+        var wallStart = 0L
+        var procTicksStart = 0L
+        val results = StringBuilder()
+    }
+
+    private var bench: Bench? = null
+
+    fun startMeshBenchmark() = gl.post {
+        if (pm == 0L) return@post
+        bench = Bench()
+        ProjectMNative.setPresetLocked(pm, true)
+        WallpaperStatus.meshBenchmark = "Waiting: play music and go to the home screen."
+    }
+
+    private fun benchTick(now: Long, frameCpuNs: Long) {
+        val b = bench ?: return
+        val sizes = MeshSizes.all
+        if (b.phaseStart == 0L) {
+            applyMesh(sizes[b.step])
+            b.phaseStart = now
+            b.measuring = false
+            WallpaperStatus.meshBenchmark = "Running ${b.step + 1}/${sizes.size}: ${sizes[b.step].label}\n" + b.results
+            return
+        }
+        if (!b.measuring) {
+            if (now - b.phaseStart < BENCH_SETTLE_MS) return
+            b.measuring = true
+            b.cpuNs = 0
+            b.frames = 0
+            b.wallStart = now
+            b.procTicksStart = processCpuTicks()
+            return
+        }
+        b.cpuNs += frameCpuNs
+        b.frames++
+        if (now - b.wallStart < BENCH_MEASURE_MS) return
+        val wallMs = (now - b.wallStart).toDouble()
+        val perFrameMs = b.cpuNs / 1e6 / b.frames
+        val threadPct = b.cpuNs / 1e6 / wallMs * 100
+        val procPct = (processCpuTicks() - b.procTicksStart) * 1000.0 / CLK_TCK / wallMs * 100
+        val fps = b.frames * 1000.0 / wallMs
+        val size = sizes[b.step]
+        b.results.append(
+            String.format(
+                java.util.Locale.US, "%-7s %6d pts  render %5.2f ms/frame (%4.1f%% core)  app %5.1f%% core  %4.1f fps\n",
+                size.label, size.points, perFrameMs, threadPct, procPct, fps,
+            ),
+        )
+        Log.i(TAG, "mesh bench ${b.results.lines().last { it.isNotBlank() }}")
+        b.step++
+        b.phaseStart = 0L
+        if (b.step >= sizes.size) {
+            bench = null
+            WallpaperStatus.meshBenchmark = "Done (preset: ${WallpaperStatus.currentPreset.substringAfterLast('/')})\n" +
+                "% core = share of one CPU core\n" + b.results
+            applySettingsNow()
+        }
+    }
+
+    /** utime + stime of this process, in clock ticks. */
+    private fun processCpuTicks(): Long = try {
+        val f = java.io.File("/proc/self/stat").readText().substringAfterLast(')').trim().split(' ')
+        f[11].toLong() + f[12].toLong()
+    } catch (e: Exception) {
+        0L
     }
 
     fun reloadPresets() = gl.post {
@@ -294,11 +380,13 @@ class GlRenderer(
         if (frameTimeNanos - lastRenderNs >= interval - 2_000_000L) {
             lastRenderNs = frameTimeNanos
             val now = SystemClock.elapsedRealtime()
+            val cpuStart = if (bench != null) Debug.threadCpuTimeNanos() else 0L
             renderProjectM(copyToFreeze = false)
             if (autoSkipDark) checkDark(now)
             overlay.draw(width, height, withRipples = true)
             swap()
             WallpaperStatus.liveFrames++
+            if (bench != null) benchTick(now, Debug.threadCpuTimeNanos() - cpuStart)
             countFps(now)
             if (now - lastPresetPoll > 1000) {
                 lastPresetPoll = now
@@ -637,6 +725,9 @@ class GlRenderer(
     }
 
     companion object {
+        const val BENCH_SETTLE_MS = 3000L
+        const val BENCH_MEASURE_MS = 8000L
+        val CLK_TCK = android.system.Os.sysconf(android.system.OsConstants._SC_CLK_TCK).coerceAtLeast(1)
         private const val TAG = "GlRenderer"
         private const val DARK_THRESHOLD = 10        // max channel value 0..255
         private const val DARK_CHECKS_TO_SKIP = 6     // seconds

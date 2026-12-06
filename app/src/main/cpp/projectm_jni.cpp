@@ -120,6 +120,14 @@ Java_com_avshalom_milkdropwallpaper_ProjectMNative_setFps(JNIEnv*, jclass, jlong
     projectm_set_fps(inst->pm, fps);
 }
 
+// Per-vertex (warp) mesh resolution; projectM clamps to [8,300] and rounds up to even.
+JNIEXPORT void JNICALL
+Java_com_avshalom_milkdropwallpaper_ProjectMNative_setMeshSize(JNIEnv*, jclass, jlong ptr, jint w, jint h) {
+    Instance* inst = from(ptr);
+    if (inst == nullptr) return;
+    projectm_set_mesh_size(inst->pm, static_cast<size_t>(w), static_cast<size_t>(h));
+}
+
 JNIEXPORT void JNICALL
 Java_com_avshalom_milkdropwallpaper_ProjectMNative_setBeatSensitivity(JNIEnv*, jclass, jlong ptr, jfloat value) {
     Instance* inst = from(ptr);

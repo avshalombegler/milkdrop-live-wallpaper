@@ -22,6 +22,8 @@ import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.Switch
 import android.widget.TextView
 import java.text.SimpleDateFormat
@@ -40,6 +42,7 @@ class DiagnosticsActivity : Activity() {
     private lateinit var playbackText: TextView
     private lateinit var appsBox: LinearLayout
     private lateinit var wallpaperText: TextView
+    private lateinit var benchText: TextView
     private lateinit var presetsText: TextView
     private lateinit var spectrum: SpectrumView
 
@@ -80,6 +83,34 @@ class DiagnosticsActivity : Activity() {
         }
 
         buildIconPicker(root)
+
+        root.addView(header("Motion grid (mesh)"))
+        root.addView(body().apply {
+            text = "Resolution of the grid presets warp the image on. 32x24 is projectM's default " +
+                "(landscape-shaped); the others fit a tall screen. Takes effect immediately."
+        })
+        root.addView(RadioGroup(this).apply {
+            MeshSizes.all.forEachIndexed { i, size ->
+                addView(RadioButton(this@DiagnosticsActivity).apply {
+                    id = 1000 + i
+                    text = "${size.label}  (${size.points} points)" + if (i == 0) "  default" else ""
+                })
+            }
+            check(1000 + Prefs.meshIndex(this@DiagnosticsActivity))
+            setOnCheckedChangeListener { _, id ->
+                Prefs.setMeshIndex(this@DiagnosticsActivity, id - 1000)
+                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
+            }
+        })
+        root.addView(button("Measure grid cost") {
+            if (WallpaperCommands.send(WallpaperCommands.Cmd.BENCHMARK_MESH)) {
+                addLog("Mesh benchmark armed: play music, go to the home screen for ~70 s, then come back.")
+            } else {
+                addLog("Mesh benchmark: the MilkDrop wallpaper is not running.")
+            }
+        })
+        benchText = body().apply { typeface = android.graphics.Typeface.MONOSPACE; textSize = 11f }
+        root.addView(benchText)
 
         root.addView(header("Full-screen view"))
         root.addView(Switch(this).apply {
@@ -284,6 +315,7 @@ class DiagnosticsActivity : Activity() {
             "Media sessions:\n$sessionsText\n" +
             "Wallpaper decision: ${if (decision.playing) "LIVE" else "FROZEN"} (${decision.source}) [${decision.method}]"
         wallpaperText.text = WallpaperStatus.summary()
+        benchText.text = WallpaperStatus.meshBenchmark
         presetsText.text = "Favorites: ${PresetLibrary.favorites(this).size}   " +
             "Hidden: ${PresetLibrary.hidden(this).size}"
     }

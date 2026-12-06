@@ -36,6 +36,7 @@ class MilkdropWallpaperService : WallpaperService() {
                 WallpaperCommands.Cmd.HIDE_CURRENT -> renderer.hideCurrent()
                 WallpaperCommands.Cmd.RELOAD_PRESETS -> renderer.reloadPresets()
                 WallpaperCommands.Cmd.APPLY_SETTINGS -> renderer.applySettings()
+                WallpaperCommands.Cmd.BENCHMARK_MESH -> renderer.startMeshBenchmark()
             }
         }
 
