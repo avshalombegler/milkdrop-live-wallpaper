@@ -225,40 +225,59 @@ class GlRenderer(
         var wallStart = 0L
         var procTicksStart = 0L
         val results = StringBuilder()
-        var preset = ""
+        var presets: List<Pair<String, Int>> = emptyList()
+        var presetIndex = 0
+        var header = ""
     }
 
     private var bench: Bench? = null
 
     /**
-     * Picks the preset with the most per-vertex ("per_pixel_") equation lines, the worst
-     * case for mesh size, loads it and starts the benchmark. The play order is rebuilt after.
+     * Measures every mesh size on three presets chosen by their per-vertex ("per_pixel_")
+     * equation line count: the heaviest, a median one among those that have such lines, and
+     * one without any. Also reports how the line counts are distributed over all presets.
+     * The play order is rebuilt afterwards.
      */
     fun startMeshBenchmark() {
-        WallpaperStatus.meshBenchmark = "Finding the preset with the most per-vertex equations..."
+        WallpaperStatus.meshBenchmark = "Scanning presets for per-vertex equations..."
         Thread {
-            var best = ""
-            var bestLines = -1
-            for (f in PresetLibrary.playableFiles(ctx)) {
+            val counted = PresetLibrary.playableFiles(ctx).map { f ->
                 val n = try {
                     java.io.File(f).useLines { lines -> lines.count { it.trimStart().startsWith("per_pixel_") } }
                 } catch (e: Exception) {
                     0
                 }
-                if (n > bestLines) {
-                    bestLines = n
-                    best = f
-                }
-            }
+                f to n
+            }.sortedBy { it.second }
+            if (counted.isEmpty()) return@Thread
+            val withLines = counted.filter { it.second > 0 }
+            val picks = listOfNotNull(
+                counted.last(),
+                withLines.getOrNull(withLines.size / 2),
+                counted.firstOrNull { it.second == 0 },
+            ).distinct()
+            fun pct(p: Double) = counted[((counted.size - 1) * p).toInt()].second
+            val stats = "Presets: ${counted.size}, without per_pixel: ${counted.size - withLines.size}\n" +
+                "per_pixel lines  median ${pct(0.5)}  p75 ${pct(0.75)}  p90 ${pct(0.9)}  max ${counted.last().second}\n"
             gl.post {
-                if (pm == 0L || best.isEmpty()) return@post
-                bench = Bench().apply { preset = "${best.substringAfterLast('/')} ($bestLines per_pixel lines)" }
-                ProjectMNative.setPresets(pm, arrayOf(best), true)
-                ProjectMNative.setPresetLocked(pm, true)
-                afterPresetSwitch()
-                WallpaperStatus.meshBenchmark = "Preset: ${bench?.preset}\nWaiting: play music and go to the home screen."
+                if (pm == 0L) return@post
+                bench = Bench().apply {
+                    presets = picks
+                    header = stats
+                }
+                startBenchPreset()
+                WallpaperStatus.meshBenchmark = stats + "Waiting: play music and go to the home screen."
             }
         }.start()
+    }
+
+    private fun startBenchPreset() {
+        val b = bench ?: return
+        val (path, lines) = b.presets[b.presetIndex]
+        ProjectMNative.setPresets(pm, arrayOf(path), true)
+        ProjectMNative.setPresetLocked(pm, true)
+        afterPresetSwitch()
+        b.results.append("\n[${path.substringAfterLast('/').removeSuffix(".milk")}]  $lines per_pixel lines\n")
     }
 
     private fun benchTick(now: Long, frameCpuNs: Long) {
@@ -268,7 +287,8 @@ class GlRenderer(
             applyMesh(sizes[b.step])
             b.phaseStart = now
             b.measuring = false
-            WallpaperStatus.meshBenchmark = "Preset: ${b.preset}\nRunning ${b.step + 1}/${sizes.size}: ${sizes[b.step].label}\n" + b.results
+            WallpaperStatus.meshBenchmark = b.header +
+                "Running preset ${b.presetIndex + 1}/${b.presets.size}, size ${b.step + 1}/${sizes.size}\n" + b.results
             return
         }
         if (!b.measuring) {
@@ -289,19 +309,24 @@ class GlRenderer(
         val procPct = (processCpuTicks() - b.procTicksStart) * 1000.0 / CLK_TCK / wallMs * 100
         val fps = b.frames * 1000.0 / wallMs
         val size = sizes[b.step]
-        b.results.append(
-            String.format(
-                java.util.Locale.US, "%-7s %6d pts  render %5.2f ms/frame (%4.1f%% core)  app %5.1f%% core  %4.1f fps\n",
-                size.label, size.points, perFrameMs, threadPct, procPct, fps,
-            ),
+        val line = String.format(
+            java.util.Locale.US, "%-7s %5d pts %6.2f ms (%4.1f%%) app %5.1f%% %4.1f fps\n",
+            size.label, size.points, perFrameMs, threadPct, procPct, fps,
         )
-        Log.i(TAG, "mesh bench ${b.results.lines().last { it.isNotBlank() }}")
+        b.results.append(line)
+        Log.i(TAG, "mesh bench ${b.presetIndex} $line".trimEnd())
         b.step++
         b.phaseStart = 0L
         if (b.step >= sizes.size) {
+            b.step = 0
+            b.presetIndex++
+            if (b.presetIndex < b.presets.size) {
+                startBenchPreset()
+                return
+            }
             bench = null
-            WallpaperStatus.meshBenchmark = "Done. Preset: ${b.preset}\n" +
-                "% core = share of one CPU core\n" + b.results
+            WallpaperStatus.meshBenchmark = "Done.\n" + b.header +
+                "Columns: render CPU per frame (share of one core), whole app (share of one core), fps\n" + b.results
             applySettingsNow()
             loadPlayOrder(true)
             afterPresetSwitch()

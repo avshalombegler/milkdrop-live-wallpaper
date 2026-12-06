@@ -104,7 +104,7 @@ class DiagnosticsActivity : Activity() {
         })
         root.addView(button("Measure grid cost") {
             if (WallpaperCommands.send(WallpaperCommands.Cmd.BENCHMARK_MESH)) {
-                addLog("Mesh benchmark armed: play music, go to the home screen for ~70 s, then come back.")
+                addLog("Mesh benchmark armed: play music, go to the home screen for ~3.5 min, then come back.")
             } else {
                 addLog("Mesh benchmark: the MilkDrop wallpaper is not running.")
             }
