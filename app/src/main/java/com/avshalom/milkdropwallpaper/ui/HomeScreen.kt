@@ -61,6 +61,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.unit.sp
 import com.avshalom.milkdropwallpaper.AppActions
 import com.avshalom.milkdropwallpaper.Prefs
 import com.avshalom.milkdropwallpaper.PresetLibrary
@@ -244,7 +250,11 @@ private fun PresetCard(tick: Long, active: Boolean) {
     }
 }
 
-/** One line under the preview: which app the wallpaper is listening to right now. */
+/**
+ * One line under the preview: which app the wallpaper is listening to right now.
+ * The app icon sits inline, attached to the left of the app name, in every language
+ * (the name and icon form one left-to-right unit inside a Hebrew sentence).
+ */
 @Composable
 private fun PlayerIndicator(tick: Long, monitor: PlaybackMonitor) {
     val ctx = LocalContext.current
@@ -253,33 +263,54 @@ private fun PlayerIndicator(tick: Long, monitor: PlaybackMonitor) {
     val iconPx = with(LocalDensity.current) { 20.dp.roundToPx() }
     val label = remember(pkg) { pkg?.let { AppActions.appLabel(ctx, it) } }
     val icon = remember(pkg) { pkg?.let { AppActions.appIcon(ctx, it, iconPx)?.asImageBitmap() } }
-    val text = when (player.state) {
-        PlaybackMonitor.PlayerState.PLAYING -> stringResource(R.string.home_player_playing, label ?: "")
-        PlaybackMonitor.PlayerState.PAUSED -> stringResource(R.string.home_player_paused, label ?: "")
-        PlaybackMonitor.PlayerState.IGNORED -> stringResource(R.string.home_player_ignored, label ?: "")
+    val format = when (player.state) {
+        PlaybackMonitor.PlayerState.PLAYING -> stringResource(R.string.home_player_playing)
+        PlaybackMonitor.PlayerState.PAUSED -> stringResource(R.string.home_player_paused)
+        PlaybackMonitor.PlayerState.IGNORED -> stringResource(R.string.home_player_ignored)
         PlaybackMonitor.PlayerState.UNKNOWN_APP -> stringResource(R.string.home_player_unknown)
         PlaybackMonitor.PlayerState.NONE -> stringResource(R.string.home_player_none)
     }
     val playing = player.state == PlaybackMonitor.PlayerState.PLAYING
     val dim = if (playing) 1f else 0.6f
+    val text = buildAnnotatedString {
+        val parts = format.split("%1\$s", limit = 2)
+        append(parts[0])
+        if (parts.size == 2) {
+            append("\u2066") // left-to-right isolate: icon stays left of the name in RTL too
+            if (icon != null) {
+                appendInlineContent(APP_ICON_ID, "[icon]")
+                append("\u00A0")
+            }
+            append(label ?: "")
+            append("\u2069")
+            append(parts[1])
+        }
+    }
+    val inline = mapOf(
+        APP_ICON_ID to InlineTextContent(
+            Placeholder(20.sp, 20.sp, PlaceholderVerticalAlign.TextCenter),
+        ) {
+            if (icon != null) Image(icon, null, Modifier.fillMaxSize().alpha(dim))
+        },
+    )
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
-            Image(icon, null, Modifier.size(20.dp).alpha(dim))
-        } else {
+        // States without an app name keep a generic note at the start of the line.
+        if (pkg == null) {
             Icon(
                 painterResource(R.drawable.ic_music_note),
                 null,
                 Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = dim),
             )
+            Spacer(Modifier.width(8.dp))
         }
-        Spacer(Modifier.width(8.dp))
         Text(
             text,
+            inlineContent = inline,
             style = MaterialTheme.typography.bodyMedium,
             color = if (playing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -287,6 +318,8 @@ private fun PlayerIndicator(tick: Long, monitor: PlaybackMonitor) {
         )
     }
 }
+
+private const val APP_ICON_ID = "appIcon"
 
 @Composable
 private fun BigButton(icon: Int, description: String, enabled: Boolean, active: Boolean = false, onClick: () -> Unit) {
