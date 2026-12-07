@@ -25,6 +25,8 @@ object PresetInstaller {
         copyTree(ctx.assets, "textures", textureDir(ctx))
         marker.parentFile?.mkdirs()
         marker.writeText(version)
+        // Presets removed from this build: drop them from favorites / hidden so counts stay right.
+        PresetLibrary.pruneMissing(ctx)
     }
 
     private fun copyTree(assets: AssetManager, path: String, dest: File) {

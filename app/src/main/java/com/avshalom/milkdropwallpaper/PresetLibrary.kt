@@ -73,6 +73,25 @@ object PresetLibrary {
         return installedRelative(ctx).filter { it in hidden }
     }
 
+    /**
+     * Removes favorites / hidden entries whose preset is no longer installed (e.g. removed from
+     * the build). Skipped if nothing is installed, so a failed copy never wipes the lists.
+     */
+    fun pruneMissing(ctx: Context) {
+        val installed = installedRelative(ctx).toHashSet()
+        if (installed.isEmpty()) return
+        val fav = favorites(ctx)
+        val hid = hidden(ctx)
+        val keptFav = fav.filter { it in installed }.toSet()
+        val keptHid = hid.filter { it in installed }.toSet()
+        if (keptFav.size == fav.size && keptHid.size == hid.size) return
+        sp(ctx).edit()
+            .putStringSet(KEY_FAVORITES, keptFav)
+            .putStringSet(KEY_HIDDEN, keptHid)
+            .apply()
+        android.util.Log.i("PresetLibrary", "pruned ${fav.size - keptFav.size} favorites, ${hid.size - keptHid.size} hidden")
+    }
+
     fun clearHidden(ctx: Context) {
         sp(ctx).edit().remove(KEY_HIDDEN).apply()
     }
