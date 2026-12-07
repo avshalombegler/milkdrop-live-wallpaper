@@ -61,12 +61,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.foundation.text.appendInlineContent
-import androidx.compose.ui.text.Placeholder
-import androidx.compose.ui.text.PlaceholderVerticalAlign
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.unit.sp
 import com.avshalom.milkdropwallpaper.AppActions
 import com.avshalom.milkdropwallpaper.Prefs
 import com.avshalom.milkdropwallpaper.PresetLibrary
@@ -252,8 +246,8 @@ private fun PresetCard(tick: Long, active: Boolean) {
 
 /**
  * One line under the preview: which app the wallpaper is listening to right now.
- * The app icon sits inline, attached to the left of the app name, in every language
- * (the name and icon form one left-to-right unit inside a Hebrew sentence).
+ * The app icon is attached to the left of the app name, in every language
+ * (the icon and name form one left-to-right unit inside a Hebrew line).
  */
 @Composable
 private fun PlayerIndicator(tick: Long, monitor: PlaybackMonitor) {
@@ -272,34 +266,20 @@ private fun PlayerIndicator(tick: Long, monitor: PlaybackMonitor) {
     }
     val playing = player.state == PlaybackMonitor.PlayerState.PLAYING
     val dim = if (playing) 1f else 0.6f
-    val text = buildAnnotatedString {
-        val parts = format.split("%1\$s", limit = 2)
-        append(parts[0])
-        if (parts.size == 2) {
-            append("\u2066") // left-to-right isolate: icon stays left of the name in RTL too
-            if (icon != null) {
-                appendInlineContent(APP_ICON_ID, "[icon]")
-                append("\u00A0")
-            }
-            append(label ?: "")
-            append("\u2069")
-            append(parts[1])
-        }
-    }
-    val inline = mapOf(
-        APP_ICON_ID to InlineTextContent(
-            Placeholder(20.sp, 20.sp, PlaceholderVerticalAlign.TextCenter),
-        ) {
-            if (icon != null) Image(icon, null, Modifier.fillMaxSize().alpha(dim))
-        },
-    )
+    val color = if (playing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+    val style = MaterialTheme.typography.bodyMedium
+    // Separate pieces instead of one mixed-direction string: the parent Row orders them by the
+    // UI direction, while icon + name is its own left-to-right unit (icon always left of the name).
+    val parts = format.split("%1\$s", limit = 2)
+    val before = parts[0].trim()
+    val after = parts.getOrNull(1)?.trim().orEmpty()
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // States without an app name keep a generic note at the start of the line.
         if (pkg == null) {
+            // States without an app name keep a generic note at the start of the line.
             Icon(
                 painterResource(R.drawable.ic_music_note),
                 null,
@@ -307,19 +287,28 @@ private fun PlayerIndicator(tick: Long, monitor: PlaybackMonitor) {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = dim),
             )
             Spacer(Modifier.width(8.dp))
+            Text(format, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            return@Row
         }
-        Text(
-            text,
-            inlineContent = inline,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (playing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (before.isNotEmpty()) {
+            Text(before, style = style, color = color, maxLines = 1)
+            Spacer(Modifier.width(6.dp))
+        }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) {
+                    Image(icon, null, Modifier.size(20.dp).alpha(dim))
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(label ?: "", style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (after.isNotEmpty()) {
+            Spacer(Modifier.width(6.dp))
+            Text(after, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
-
-private const val APP_ICON_ID = "appIcon"
 
 @Composable
 private fun BigButton(icon: Int, description: String, enabled: Boolean, active: Boolean = false, onClick: () -> Unit) {
