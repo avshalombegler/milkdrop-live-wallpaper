@@ -18,8 +18,10 @@ import android.view.Surface
  *
  * A second projectM instance that only mirrors the wallpaper: it shows whatever preset the
  * wallpaper has (WallpaperStatus.currentPreset) and never switches on its own. It runs only
- * while the app is in front and music plays; the wallpaper itself is frozen then, so only one
- * instance renders at a time.
+ * while the app is in front and the wallpaper animates (music, or "keep moving" in silence);
+ * the wallpaper itself is frozen then, so only one instance renders at a time. It renders at
+ * the wallpaper's rate (the fps setting; 30 in silence), not at every display vsync: MilkDrop
+ * motion is per frame, so a 120 Hz preview would move up to 4x faster than the wallpaper.
  */
 class PreviewRenderer(
     private val ctx: Context,
@@ -46,11 +48,18 @@ class PreviewRenderer(
     private var shownPreset = ""
     private var running = false
     private var firstFrame = false
+    private var lastRenderNs = 0L
 
     private val frame = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
             if (!running) return
-            drawFrame()
+            val target = Prefs.fps(ctx)
+            val fps = if (WallpaperStatus.playing) target else minOf(target, 30)
+            // 2 ms slack so a 120 Hz / 60 Hz display does not skip an extra vsync.
+            if (frameTimeNanos - lastRenderNs >= 1_000_000_000L / fps - 2_000_000L) {
+                lastRenderNs = frameTimeNanos
+                drawFrame()
+            }
             Choreographer.getInstance().postFrameCallback(this)
         }
     }
