@@ -107,6 +107,14 @@ object Prefs {
     fun setSwitchOnDrop(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("switch_on_drop", v).apply()
 
     // --- home screen: touch effect and readability
+    /** When music stops: false = freeze (default), true = keep animating gently. */
+    fun idleMotion(ctx: Context): Boolean = sp(ctx).getBoolean("idle_motion", false)
+    fun setIdleMotion(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("idle_motion", v).apply()
+
+    /** Diagnostics: the wallpaper plays only hidden presets (to review them before removal). */
+    fun reviewHidden(ctx: Context): Boolean = sp(ctx).getBoolean("review_hidden", false)
+    fun setReviewHidden(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("review_hidden", v).apply()
+
     fun touchEffects(ctx: Context): Boolean = sp(ctx).getBoolean("touch_effects", false)
     fun setTouchEffects(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("touch_effects", v).apply()
 

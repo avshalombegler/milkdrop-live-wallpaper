@@ -23,6 +23,8 @@ import java.util.concurrent.TimeUnit
  *
  * Freeze model:
  *  - live:   projectM renders ~30 fps.
+ *  - idle:   live without music ("keep moving" setting): the current preset keeps animating
+ *            on silence, capped at 30 fps; no automatic preset switches.
  *  - frozen: one last frame is rendered and also copied into [freezeTex]; then nothing
  *            runs. If the surface is recreated (unlock, rotation, ...), the copy is drawn
  *            again, so the frozen image never changes.
@@ -76,6 +78,7 @@ class GlRenderer(
     // Settings (GL thread)
     private var targetFps = 30
     private var thermalCap = false   // phone is warm: cap at 30 fps
+    private var idle = false         // live without music: 30 fps, stay on the current preset
     private var autoSkipDark = true
     private var locked = false
     private var darkChecks = 0
@@ -124,11 +127,19 @@ class GlRenderer(
         if (live) startLoop() else presentFrozen()
     }
 
-    fun setLive(l: Boolean) = gl.post {
+    /** [idleMotion]: live although no music plays (stays on the preset, 30 fps). */
+    fun setLive(l: Boolean, idleMotion: Boolean = false) = gl.post {
+        val newIdle = l && idleMotion
+        if (newIdle != idle) {
+            idle = newIdle
+            darkChecks = 0
+            applyLock()
+            if (l == live) WallpaperStatus.state = if (idle) "LIVE (idle)" else "LIVE"
+        }
         if (l == live) return@post
         live = l
         if (l) {
-            WallpaperStatus.state = "LIVE"
+            WallpaperStatus.state = if (idle) "LIVE (idle)" else "LIVE"
             startLoop()
         } else {
             stopLoop()
@@ -153,7 +164,7 @@ class GlRenderer(
 
     /** Automatic switch (new track); ignored while the preset is locked. */
     fun autoNextPreset() = gl.post {
-        if (pm == 0L || locked) return@post
+        if (pm == 0L || locked || idle) return@post
         ProjectMNative.nextPreset(pm, !live)
         afterPresetSwitch()
     }
@@ -200,7 +211,7 @@ class GlRenderer(
         // but only after half of it (at least 10 s).
         ProjectMNative.setHardCut(pm, Prefs.switchOnDrop(ctx), maxOf(10.0, duration / 2), HARD_CUT_SENSITIVITY)
         ProjectMNative.setBeatSensitivity(pm, Prefs.beatSensitivity(ctx))
-        ProjectMNative.setPresetLocked(pm, locked || bench != null)
+        applyLock()
         if (bench == null) {
             meshForPosition = -2  // re-evaluate on the next frame
             checkMesh()
@@ -287,6 +298,11 @@ class GlRenderer(
                 WallpaperStatus.meshBenchmark = stats + "Waiting: play music and go to the home screen."
             }
         }.start()
+    }
+
+    /** projectM's own timed / drop switching: off while locked, idle or benchmarking. */
+    private fun applyLock() {
+        if (pm != 0L) ProjectMNative.setPresetLocked(pm, locked || idle || bench != null)
     }
 
     private fun startBenchPreset() {
@@ -449,7 +465,7 @@ class GlRenderer(
             loopRunning = false
             return
         }
-        val fps = if (thermalCap) minOf(targetFps, 30) else targetFps
+        val fps = if (thermalCap || idle) minOf(targetFps, 30) else targetFps
         val interval = 1_000_000_000L / fps
         // 2 ms slack so a 120 Hz / 60 Hz display does not skip an extra vsync.
         if (frameTimeNanos - lastRenderNs >= interval - 2_000_000L) {
@@ -457,7 +473,8 @@ class GlRenderer(
             val now = SystemClock.elapsedRealtime()
             val cpuStart = if (bench != null) Debug.threadCpuTimeNanos() else 0L
             renderProjectM(copyToFreeze = false)
-            if (autoSkipDark) checkDark(now)
+            // In silence many presets fade out; that is not a reason to switch.
+            if (autoSkipDark && !idle) checkDark(now)
             overlay.draw(width, height, withRipples = true)
             swap()
             WallpaperStatus.liveFrames++

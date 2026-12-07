@@ -136,9 +136,13 @@ private fun PresetCard(tick: Long, active: Boolean) {
         if (f.exists()) BitmapFactory.decodeFile(f.path)?.asImageBitmap() else null
     }
 
-    // The live preview runs only while this screen is in front and music plays.
+    // The live preview (and full screen) only while this screen is in front and the wallpaper
+    // animates: music plays, or "keep moving without music" is on and nothing pauses it.
     val monitor = remember { PlaybackMonitor(ctx) }
     val playingNow = remember(tick) { running && monitor.decide().playing }
+    val animatingNow = remember(tick) {
+        playingNow || (running && Prefs.idleMotion(ctx) && WallpaperStatus.pauseReason == null)
+    }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var resumed by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     DisposableEffect(lifecycle) {
@@ -148,7 +152,7 @@ private fun PresetCard(tick: Long, active: Boolean) {
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    val showLive = playingNow && resumed && AppActions.hasMic(ctx)
+    val showLive = animatingNow && resumed && AppActions.hasMic(ctx)
     var previewView by remember { mutableStateOf<TextureView?>(null) }
 
     SectionCard {
@@ -178,8 +182,8 @@ private fun PresetCard(tick: Long, active: Boolean) {
                     .aspectRatio(thumb?.let { it.width.toFloat() / it.height } ?: 0.46f)
                     .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    // Full screen only while music plays (the wallpaper is then live behind it).
-                    .clickable(enabled = playingNow) {
+                    // Full screen only while the wallpaper is live behind it.
+                    .clickable(enabled = animatingNow) {
                         // Covers the moment until the wallpaper draws (see VisualizerActivity).
                         WallpaperStatus.previewSnapshot = previewView?.takeIf { showLive }?.bitmap
                         val smooth = Prefs.smoothFullScreenEntry(ctx)
@@ -224,9 +228,16 @@ private fun PresetCard(tick: Long, active: Boolean) {
                     WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
                     WidgetUpdater.updateAll(ctx)
                 }
-                BigButton(R.drawable.ic_block, stringResource(R.string.widget_hide), enabled = running) {
-                    PresetLibrary.hide(ctx, path)
+                // In review mode (Diagnostics) the same button restores a hidden preset.
+                val restores = remember(path, tick) { PresetLibrary.restoresCurrent(ctx, path) }
+                BigButton(
+                    if (restores) R.drawable.ic_restore else R.drawable.ic_block,
+                    stringResource(if (restores) R.string.widget_restore else R.string.widget_hide),
+                    enabled = running,
+                ) {
+                    PresetLibrary.hideOrRestore(ctx, path)
                     WallpaperCommands.send(WallpaperCommands.Cmd.HIDE_CURRENT)
+                    WidgetUpdater.updateAll(ctx)
                 }
                 BigButton(
                     if (isFav) R.drawable.ic_favorite else R.drawable.ic_favorite_border,

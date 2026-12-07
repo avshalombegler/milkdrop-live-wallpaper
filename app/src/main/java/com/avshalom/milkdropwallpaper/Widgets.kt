@@ -73,8 +73,9 @@ class WidgetActionReceiver : BroadcastReceiver() {
                 WidgetUpdater.updateAll(ctx)
             }
             ACTION_HIDE -> {
-                PresetLibrary.hide(ctx, current)
+                PresetLibrary.hideOrRestore(ctx, current)
                 WallpaperCommands.send(WallpaperCommands.Cmd.HIDE_CURRENT)
+                WidgetUpdater.updateAll(ctx)
             }
         }
     }

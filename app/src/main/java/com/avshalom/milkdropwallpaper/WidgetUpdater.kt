@@ -51,6 +51,11 @@ object WidgetUpdater {
         setOnClickPendingIntent(R.id.btn_next, action(ctx, WidgetActionReceiver.ACTION_NEXT))
         setOnClickPendingIntent(R.id.btn_favorite, action(ctx, WidgetActionReceiver.ACTION_FAVORITE))
         setOnClickPendingIntent(R.id.btn_hide, action(ctx, WidgetActionReceiver.ACTION_HIDE))
+        // Review mode (Diagnostics): the same button restores the hidden preset being reviewed.
+        setImageViewResource(
+            R.id.btn_hide,
+            if (active && PresetLibrary.restoresCurrent(ctx, path)) R.drawable.ic_restore else R.drawable.ic_block,
+        )
         if (wide) {
             val locked = Prefs.presetLocked(ctx)
             setImageViewResource(R.id.btn_lock, if (locked) R.drawable.ic_lock else R.drawable.ic_lock_open)

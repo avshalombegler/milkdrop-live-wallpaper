@@ -163,6 +163,35 @@ class DiagnosticsActivity : Activity() {
             text = "Home-screen widgets: long-press the home screen > Widgets > MilkDrop Wallpaper."
         })
 
+        root.addView(header("Preset cleanup"))
+        val reviewText = body()
+        fun updateReviewText() {
+            val n = PresetLibrary.hiddenInstalled(this@DiagnosticsActivity).size
+            reviewText.text = "$n hidden presets in this build. While review is on, the wallpaper plays " +
+                "only them and the hide button (home card, widget) restores the current one instead."
+        }
+        root.addView(Switch(this).apply {
+            text = "Review: play only hidden presets"
+            isChecked = Prefs.reviewHidden(this@DiagnosticsActivity)
+            setOnCheckedChangeListener { _, on ->
+                Prefs.setReviewHidden(this@DiagnosticsActivity, on)
+                WallpaperCommands.send(WallpaperCommands.Cmd.RELOAD_PRESETS)
+                WidgetUpdater.updateAll(this@DiagnosticsActivity)
+                updateReviewText()
+                if (on && PresetLibrary.hiddenInstalled(this@DiagnosticsActivity).isEmpty()) {
+                    addLog("Review: no hidden presets, playing the normal selection")
+                }
+            }
+        })
+        updateReviewText()
+        root.addView(reviewText)
+        root.addView(button("Export hidden list") { shareHiddenList() })
+        root.addView(button("Copy hidden list to clipboard") {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("hidden presets", hiddenListText()))
+            addLog("Hidden list copied to clipboard")
+        })
+
         root.addView(header("Test bars wallpaper (stage 1)"))
         root.addView(Switch(this).apply {
             text = "Show debug text on the test wallpaper"
@@ -405,6 +434,24 @@ class DiagnosticsActivity : Activity() {
             putExtra(Intent.EXTRA_TEXT, report())
         }
         startActivity(Intent.createChooser(send, "Share report"))
+    }
+
+    /** One relative preset path per line, the format of extras/excluded-presets.txt. */
+    private fun hiddenListText(): String {
+        val list = PresetLibrary.hiddenInstalled(this)
+        return buildString {
+            appendLine("# MilkDrop Wallpaper - hidden presets (${list.size}), build ${packageManager.getPackageInfo(packageName, 0).longVersionCode}")
+            list.forEach { appendLine(it) }
+        }
+    }
+
+    private fun shareHiddenList() {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "MilkDrop Wallpaper hidden presets")
+            putExtra(Intent.EXTRA_TEXT, hiddenListText())
+        }
+        startActivity(Intent.createChooser(send, "Export hidden presets"))
     }
 
     private fun copyReport() {

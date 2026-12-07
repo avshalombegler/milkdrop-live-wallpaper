@@ -54,6 +54,23 @@ if [[ -d "$EXTRA/presets" ]]; then
   cp -r "$EXTRA/textures/." "$ASSETS/textures/"
   total=$((total + extra))
 fi
+# Presets removed by hand (exported from Diagnostics > Preset cleanup): one installed relative
+# path per line, e.g. "Fractal/Geiss - Cauldron.milk". Lines starting with # are comments.
+EXCLUDED="$ROOT/extras/excluded-presets.txt"
+if [[ -f "$EXCLUDED" ]]; then
+  removed=0; missing=0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    if [[ -f "$ASSETS/presets/$line" ]]; then
+      rm "$ASSETS/presets/$line"; removed=$((removed + 1))
+    else
+      echo "excluded-presets.txt: not found: $line"; missing=$((missing + 1))
+    fi
+  done < "$EXCLUDED"
+  total=$((total - removed))
+  echo "Excluded presets removed: $removed (not found: $missing)"
+fi
 cp "$WORK/cream/LICENSE.md" "$ASSETS/presets/LICENSE-cream-of-the-crop.md" 2>/dev/null || true
 
 echo "Presets bundled: $total"

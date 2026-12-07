@@ -51,6 +51,28 @@ object PresetLibrary {
             .apply()
     }
 
+    fun unhide(ctx: Context, absolutePath: String) {
+        sp(ctx).edit().putStringSet(KEY_HIDDEN, hidden(ctx) - relative(ctx, absolutePath)).apply()
+    }
+
+    /** True when the hide button currently means "restore" (review mode, preset is hidden). */
+    fun restoresCurrent(ctx: Context, absolutePath: String): Boolean =
+        Prefs.reviewHidden(ctx) && relative(ctx, absolutePath) in hidden(ctx)
+
+    /**
+     * The hide button: normally hides the preset; in review mode (playing only hidden presets)
+     * it restores it instead, which also takes it out of the review list.
+     */
+    fun hideOrRestore(ctx: Context, absolutePath: String) {
+        if (restoresCurrent(ctx, absolutePath)) unhide(ctx, absolutePath) else hide(ctx, absolutePath)
+    }
+
+    /** Hidden presets that are installed in this build, sorted (relative paths). */
+    fun hiddenInstalled(ctx: Context): List<String> {
+        val hidden = hidden(ctx)
+        return installedRelative(ctx).filter { it in hidden }
+    }
+
     fun clearHidden(ctx: Context) {
         sp(ctx).edit().remove(KEY_HIDDEN).apply()
     }
@@ -81,6 +103,11 @@ object PresetLibrary {
     fun selection(ctx: Context): Selection {
         val base = PresetInstaller.presetDir(ctx)
         val hidden = hidden(ctx)
+        // Review mode (Diagnostics): only the hidden presets, ignoring categories and favorites.
+        if (Prefs.reviewHidden(ctx)) {
+            val review = installedRelative(ctx).filter { it in hidden }
+            if (review.isNotEmpty()) return Selection(review.map { File(base, it).absolutePath }.toTypedArray(), false)
+        }
         val disabled = Prefs.disabledCategories(ctx)
         var pool = installedRelative(ctx).filter { it !in hidden }
         val byCategory = pool.filter { topCategory(it) !in disabled }

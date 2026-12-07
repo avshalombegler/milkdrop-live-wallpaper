@@ -1,0 +1,2 @@
+# Presets removed from the build by scripts/fetch_presets.sh.
+# One installed relative path per line (the format of Diagnostics > Preset cleanup > Export).

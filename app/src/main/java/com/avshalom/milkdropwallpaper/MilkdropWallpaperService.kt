@@ -37,7 +37,10 @@ class MilkdropWallpaperService : WallpaperService() {
                 WallpaperCommands.Cmd.PREVIOUS_PRESET_CUT -> renderer.previousPreset(cut = true)
                 WallpaperCommands.Cmd.HIDE_CURRENT -> renderer.hideCurrent()
                 WallpaperCommands.Cmd.RELOAD_PRESETS -> renderer.reloadPresets()
-                WallpaperCommands.Cmd.APPLY_SETTINGS -> renderer.applySettings()
+                WallpaperCommands.Cmd.APPLY_SETTINGS -> {
+                    renderer.applySettings()
+                    applyState()  // the "keep moving without music" switch may have changed
+                }
                 WallpaperCommands.Cmd.BENCHMARK_MESH -> renderer.startMeshBenchmark()
             }
         }
@@ -167,16 +170,20 @@ class MilkdropWallpaperService : WallpaperService() {
             super.onDestroy()
         }
 
-        /** Visualizer runs only while visible AND playing; otherwise everything is idle. */
+        /**
+         * Live while visible AND (playing OR "keep moving without music" is on), unless the power
+         * policy pauses; otherwise frozen. The Visualizer runs whenever live (silence included).
+         */
         private fun applyState() {
-            val live = visibleNow && playing && pauseReason == null
+            val idleMotion = Prefs.idleMotion(this@MilkdropWallpaperService)
+            val live = visibleNow && (playing || idleMotion) && pauseReason == null
             if (live) {
                 if (!probe.running && hasMic()) probe.start()
                 if (!probe.running) WallpaperStatus.lastError = "Visualizer: ${probe.lastError ?: "mic permission missing"}"
             } else {
                 probe.stop()
             }
-            renderer.setLive(live)
+            renderer.setLive(live, idleMotion = !playing)
         }
 
         private fun hasMic() =

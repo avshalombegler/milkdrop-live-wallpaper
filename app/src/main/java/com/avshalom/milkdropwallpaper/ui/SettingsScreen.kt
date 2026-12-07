@@ -34,6 +34,7 @@ fun SettingsScreen() {
     var newTrack by remember { mutableStateOf(Prefs.switchOnNewTrack(ctx)) }
     var onDrop by remember { mutableStateOf(Prefs.switchOnDrop(ctx)) }
     var duration by remember { mutableIntStateOf(Prefs.presetDurationSec(ctx)) }
+    var idleMotion by remember { mutableStateOf(Prefs.idleMotion(ctx)) }
     var touch by remember { mutableStateOf(Prefs.touchEffects(ctx)) }
     var touchStrength by remember { mutableStateOf(Prefs.touchStrength(ctx)) }
     var dimOn by remember { mutableStateOf(Prefs.dimEnabled(ctx)) }
@@ -84,6 +85,11 @@ fun SettingsScreen() {
         }
 
         SectionCard(stringResource(R.string.settings_home_screen)) {
+            SwitchRow(stringResource(R.string.settings_idle_motion), stringResource(R.string.settings_idle_motion_sub), idleMotion) {
+                idleMotion = it
+                Prefs.setIdleMotion(ctx, it)
+                applyNow()
+            }
             SwitchRow(stringResource(R.string.settings_touch), stringResource(R.string.settings_touch_sub), touch) {
                 touch = it
                 Prefs.setTouchEffects(ctx, it)

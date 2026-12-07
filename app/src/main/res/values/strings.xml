@@ -130,4 +130,7 @@
     <string name="settings_render_scale">Render resolution</string>
     <string name="settings_render_full">Full</string>
     <string name="settings_render_scale_note">A lower resolution saves battery and graphics power; the image is a little softer.</string>
+    <string name="settings_idle_motion">Keep moving without music</string>
+    <string name="settings_idle_motion_sub">When music stops, the current preset keeps moving gently (30 fps, uses more battery). Off: the wallpaper freezes</string>
+    <string name="widget_restore">Restore</string>
 </resources>

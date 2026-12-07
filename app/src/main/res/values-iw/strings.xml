@@ -130,4 +130,7 @@
     <string name="settings_render_scale">רזולוציית רינדור</string>
     <string name="settings_render_full">מלאה</string>
     <string name="settings_render_scale_note">רזולוציה נמוכה יותר חוסכת סוללה ומעבד גרפי, והתמונה מעט רכה יותר.</string>
+    <string name="settings_idle_motion">המשך תנועה כשאין מוזיקה</string>
+    <string name="settings_idle_motion_sub">כשהמוזיקה נעצרת, הפריסט הנוכחי ממשיך לזוז בעדינות (30 fps, צורך יותר סוללה). כבוי: הטפט קופא</string>
+    <string name="widget_restore">שחזר</string>
 </resources>
