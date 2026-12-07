@@ -1,2 +1,22 @@
 # Presets removed from the build by scripts/fetch_presets.sh.
 # One installed relative path per line (the format of Diagnostics > Preset cleanup > Export).
+# Batch 1 (build 53, 19 presets)
+Fractal/Roosta - A Gateway is Expressed - Show Me the Way --- Isosceles edit_.milk
+Fractal/suksma - tetraxectsual aeliaen kkuhltz --- Isosceles edit12_.milk
+Geometric/suksma - truth, rarity --- Isosceles edit08_.milk
+Isosceles Mashups 2024/EVET - Brainsplolz --- Isosceles Edit1_.milk
+Isosceles Mashups 2024/Isosceles Mashup 20240530 v018_.milk
+Isosceles Mashups 2024/Isosceles Mashup 20240530 v053_.milk
+Isosceles Mashups 2024/Isosceles Mashup 20240603 v025_.milk
+Isosceles Mashups 2024/Isosceles Mashup 20240607 v039_.milk
+Isosceles Mashups 2024/Isosceles Mashup 20240615 v001_.milk
+Isosceles Mashups 2024/Isosceles Mashup 20240615 v013_.milk
+Isosceles Mashups 2024/Isosceles Mashup 20240902 v019_.milk
+Isosceles Mashups 2024/Isosceles Mashup 20241102 v019_.milk
+Isosceles Mashups 2024/Isosceles Mashup 20241102 v031_.milk
+Isosceles Mashups 2024/Isosceles Mashup 20241102 v032_.milk
+Isosceles Mashups 2024/Isosceles Mashup 20241102 v042_.milk
+Isosceles Mashups 2024/Isosceles Mashup 20241103 v038_.milk
+Isosceles Mashups 2024/raron + flexi - milkdrop fibers (23 blowing up the words once more) nz+ underpass preacher.milk
+Particles/beta106i - Burning Form (Seething Mass) - mash0000 - fire paint easter egg internals --- I.milk
+Reaction/Stahlregen - Spreading Meadows_.milk
