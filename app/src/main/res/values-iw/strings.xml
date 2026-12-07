@@ -22,6 +22,11 @@
     <string name="home_not_active_title">הטפט לא פעיל</string>
     <string name="home_not_active_body">הגדר את MilkDrop כטפט החי כדי שהפריסטים יגיבו למוזיקה שלך.</string>
     <string name="home_no_preset">אין פריסט עדיין</string>
+    <string name="home_player_playing">מנגן: %1$s</string>
+    <string name="home_player_paused">מושהה: %1$s</string>
+    <string name="home_player_ignored">%1$s מנגנת, אבל כבויה בלשונית אפליקציות</string>
+    <string name="home_player_unknown">מוזיקה מתנגנת</string>
+    <string name="home_player_none">שום דבר לא מתנגן</string>
     <string name="perm_title">נדרשות הרשאות</string>
     <string name="perm_body">הרשאת המיקרופון מאפשרת לקרוא את הסאונד שהטלפון כבר מנגן; המיקרופון עצמו לא נפתח. גישה להתראות מאפשרת לדעת איזו אפליקציה מנגנת. לאפליקציה אין גישה לאינטרנט.</string>
     <string name="perm_mic">אפשר מיקרופון</string>

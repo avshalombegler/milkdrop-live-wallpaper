@@ -61,6 +61,27 @@ class PlaybackMonitor(private val ctx: Context) {
         return Decision(active, if (active) "unknown app" else "-", "isMusicActive")
     }
 
+    enum class PlayerState { PLAYING, IGNORED, PAUSED, UNKNOWN_APP, NONE }
+
+    /** What the home screen shows as the audio source. [pkg] is null for UNKNOWN_APP / NONE. */
+    data class Player(val state: PlayerState, val pkg: String? = null)
+
+    /**
+     * The most relevant player right now: an allowed app playing, else an ignored app playing,
+     * else an allowed app paused. Without notification access only "something plays" is known.
+     */
+    fun player(): Player {
+        val sessions = sessions()
+            ?: return Player(if (isMusicActive()) PlayerState.UNKNOWN_APP else PlayerState.NONE)
+        val blocked = Prefs.blocked(ctx) + Prefs.hiddenApps(ctx)
+        val playing = sessions.filter { it.state == PlaybackState.STATE_PLAYING }
+        playing.firstOrNull { it.pkg !in blocked }?.let { return Player(PlayerState.PLAYING, it.pkg) }
+        playing.firstOrNull()?.let { return Player(PlayerState.IGNORED, it.pkg) }
+        sessions.firstOrNull { it.state == PlaybackState.STATE_PAUSED && it.pkg !in blocked }
+            ?.let { return Player(PlayerState.PAUSED, it.pkg) }
+        return Player(PlayerState.NONE)
+    }
+
     companion object {
         fun stateName(state: Int): String = when (state) {
             PlaybackState.STATE_PLAYING -> "PLAYING"

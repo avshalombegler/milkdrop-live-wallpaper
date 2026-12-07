@@ -33,6 +33,8 @@ class MilkdropWallpaperService : WallpaperService() {
             when (cmd) {
                 WallpaperCommands.Cmd.NEXT_PRESET -> renderer.nextPreset()
                 WallpaperCommands.Cmd.PREVIOUS_PRESET -> renderer.previousPreset()
+                WallpaperCommands.Cmd.NEXT_PRESET_CUT -> renderer.nextPreset(cut = true)
+                WallpaperCommands.Cmd.PREVIOUS_PRESET_CUT -> renderer.previousPreset(cut = true)
                 WallpaperCommands.Cmd.HIDE_CURRENT -> renderer.hideCurrent()
                 WallpaperCommands.Cmd.RELOAD_PRESETS -> renderer.reloadPresets()
                 WallpaperCommands.Cmd.APPLY_SETTINGS -> renderer.applySettings()

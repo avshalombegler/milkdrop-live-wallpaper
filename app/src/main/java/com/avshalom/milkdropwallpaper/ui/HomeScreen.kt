@@ -48,10 +48,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -201,7 +203,9 @@ private fun PresetCard(tick: Long, active: Boolean) {
                 if (showLive) LivePreview(Modifier.fillMaxSize()) { previewView = it }
             }
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(12.dp))
+        PlayerIndicator(tick, monitor)
+        Spacer(Modifier.height(14.dp))
         // Fixed physical order in every language, same as the 4x1 widget:
         // previous, lock, never show, favorite, next.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -237,6 +241,50 @@ private fun PresetCard(tick: Long, active: Boolean) {
                 }
             }
         }
+    }
+}
+
+/** One line under the preview: which app the wallpaper is listening to right now. */
+@Composable
+private fun PlayerIndicator(tick: Long, monitor: PlaybackMonitor) {
+    val ctx = LocalContext.current
+    val player = remember(tick) { monitor.player() }
+    val pkg = player.pkg
+    val iconPx = with(LocalDensity.current) { 20.dp.roundToPx() }
+    val label = remember(pkg) { pkg?.let { AppActions.appLabel(ctx, it) } }
+    val icon = remember(pkg) { pkg?.let { AppActions.appIcon(ctx, it, iconPx)?.asImageBitmap() } }
+    val text = when (player.state) {
+        PlaybackMonitor.PlayerState.PLAYING -> stringResource(R.string.home_player_playing, label ?: "")
+        PlaybackMonitor.PlayerState.PAUSED -> stringResource(R.string.home_player_paused, label ?: "")
+        PlaybackMonitor.PlayerState.IGNORED -> stringResource(R.string.home_player_ignored, label ?: "")
+        PlaybackMonitor.PlayerState.UNKNOWN_APP -> stringResource(R.string.home_player_unknown)
+        PlaybackMonitor.PlayerState.NONE -> stringResource(R.string.home_player_none)
+    }
+    val playing = player.state == PlaybackMonitor.PlayerState.PLAYING
+    val dim = if (playing) 1f else 0.6f
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Image(icon, null, Modifier.size(20.dp).alpha(dim))
+        } else {
+            Icon(
+                painterResource(R.drawable.ic_music_note),
+                null,
+                Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = dim),
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (playing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

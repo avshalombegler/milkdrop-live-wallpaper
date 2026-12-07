@@ -18,7 +18,8 @@ import android.widget.ImageView
 /**
  * Full-screen view of the live wallpaper. The window is transparent and shows the
  * wallpaper behind it, so no second projectM instance is needed: the wallpaper engine
- * simply becomes visible and animates. Any touch closes it.
+ * simply becomes visible and animates. A tap closes it; a horizontal swipe switches preset
+ * instantly (finger right-to-left = next, in every language, like the home buttons).
  *
  * The wallpaper needs a moment to wake up and draw after becoming visible; until then the
  * screen would be black. A snapshot of the in-app preview (or the frozen thumbnail) covers
@@ -66,7 +67,7 @@ class VisualizerActivity : Activity() {
         window.setDecorFitsSystemWindows(false)
         val root = FrameLayout(this).apply {
             setOnTouchListener { _, e ->
-                if (e.actionMasked == MotionEvent.ACTION_DOWN) close()
+                onTouch(e)
                 true
             }
         }
@@ -105,6 +106,38 @@ class VisualizerActivity : Activity() {
         }
     }
 
+    private var downX = 0f
+    private var downY = 0f
+    private var moved = false
+
+    /** Tap (no movement) closes; a mostly horizontal swipe of [SWIPE_DP] or more switches preset. */
+    private fun onTouch(e: MotionEvent) {
+        val slop = android.view.ViewConfiguration.get(this).scaledTouchSlop
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = e.x
+                downY = e.y
+                moved = false
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (Math.hypot((e.x - downX).toDouble(), (e.y - downY).toDouble()) > slop) moved = true
+            }
+            MotionEvent.ACTION_UP -> {
+                val dx = e.x - downX
+                val dy = e.y - downY
+                val minSwipe = SWIPE_DP * resources.displayMetrics.density
+                when {
+                    !moved -> close()
+                    Math.abs(dx) >= minSwipe && Math.abs(dx) > 1.5f * Math.abs(dy) ->
+                        WallpaperCommands.send(
+                            if (dx < 0) WallpaperCommands.Cmd.NEXT_PRESET_CUT else WallpaperCommands.Cmd.PREVIOUS_PRESET_CUT,
+                        )
+                    // Short or vertical movement: ignored, so the view never closes by accident.
+                }
+            }
+        }
+    }
+
     private fun close() {
         finish()
         // Works on every version for closing (the Android 14 close override was ignored on HyperOS 4).
@@ -116,6 +149,8 @@ class VisualizerActivity : Activity() {
         /** Boolean: fade in (experimental) instead of a direct cut. */
         const val EXTRA_SMOOTH = "smooth"
         private const val FRAMES_BEFORE_REVEAL = 3
+        /** Minimum horizontal travel for a preset swipe. */
+        private const val SWIPE_DP = 60f
         private const val MAX_COVER_MS = 2000L
         // Cross-fade from the snapshot to the live wallpaper.
         private const val SMOOTH_FADE_MS = 450L

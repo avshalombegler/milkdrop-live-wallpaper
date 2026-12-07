@@ -22,6 +22,11 @@
     <string name="home_not_active_title">Wallpaper not active</string>
     <string name="home_not_active_body">Set MilkDrop as your live wallpaper to see presets react to your music.</string>
     <string name="home_no_preset">No preset yet</string>
+    <string name="home_player_playing">Playing: %1$s</string>
+    <string name="home_player_paused">Paused: %1$s</string>
+    <string name="home_player_ignored">%1$s is playing, but it is off in Apps</string>
+    <string name="home_player_unknown">Music is playing</string>
+    <string name="home_player_none">Nothing is playing</string>
     <string name="perm_title">Permissions needed</string>
     <string name="perm_body">Microphone lets the app read the sound the phone is already playing; the microphone itself is never opened. Notification access tells it which app is playing. The app has no internet access.</string>
     <string name="perm_mic">Allow microphone</string>

@@ -138,15 +138,16 @@ class GlRenderer(
         }
     }
 
-    fun nextPreset() = gl.post {
+    /** [cut]: always switch instantly (swipe in full screen); otherwise blend while live. */
+    fun nextPreset(cut: Boolean = false) = gl.post {
         if (pm == 0L) return@post
-        ProjectMNative.nextPreset(pm, !live)
+        ProjectMNative.nextPreset(pm, cut || !live)
         afterPresetSwitch()
     }
 
-    fun previousPreset() = gl.post {
+    fun previousPreset(cut: Boolean = false) = gl.post {
         if (pm == 0L) return@post
-        ProjectMNative.previousPreset(pm, !live)
+        ProjectMNative.previousPreset(pm, cut || !live)
         afterPresetSwitch()
     }
 
