@@ -53,6 +53,8 @@ class DiagnosticsActivity : Activity() {
         super.onCreate(savedInstanceState)
         monitor = PlaybackMonitor(this)
         title = "Diagnostics"  // English only, like the rest of this screen
+        // Left-to-right everywhere (title bar, switches, radio buttons), whatever the language.
+        window.decorView.layoutDirection = View.LAYOUT_DIRECTION_LTR
         setContentView(buildUi())
         addLog("App started. ${deviceInfo()}")
     }
@@ -79,6 +81,8 @@ class DiagnosticsActivity : Activity() {
     private fun buildUi(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            textDirection = View.TEXT_DIRECTION_LTR
             setPadding(dp(16), dp(12), dp(16), dp(24))
         }
 
@@ -201,9 +205,8 @@ class DiagnosticsActivity : Activity() {
         val rows = mutableListOf<Pair<AppIcons.Option, android.widget.RadioButton>>()
         val current = AppIcons.current(this)
         for (o in AppIcons.options) {
+            // Left to right: radio button, icon, name (same radio-first order as the mesh list).
             val radio = android.widget.RadioButton(this).apply {
-                text = english.getString(o.label)
-                textSize = 16f
                 isChecked = o == current
                 isClickable = false
                 isFocusable = false
@@ -212,10 +215,14 @@ class DiagnosticsActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 setPadding(0, dp(6), 0, dp(6))
+                addView(radio, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
                 addView(android.widget.ImageView(this@DiagnosticsActivity).apply {
                     setImageResource(o.preview)
-                }, LinearLayout.LayoutParams(dp(48), dp(48)))
-                addView(radio, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(4) })
+                addView(TextView(this@DiagnosticsActivity).apply {
+                    text = english.getString(o.label)
+                    textSize = 16f
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                     marginStart = dp(16)
                 })
                 isClickable = true
@@ -236,19 +243,47 @@ class DiagnosticsActivity : Activity() {
     private fun note(t: String) = TextView(this).apply {
         text = t
         textSize = 13f
+        setTextColor(getColor(R.color.diag_label))
+        setLineSpacing(0f, 1.1f)
     }
 
     private fun header(t: String) = TextView(this).apply {
         text = t
         textSize = 18f
         setTypeface(typeface, Typeface.BOLD)
-        setPadding(0, dp(18), 0, dp(6))
+        setTextColor(getColor(R.color.diag_header))
+        setPadding(0, dp(22), 0, dp(6))
     }
 
+    /** Status block: "Name:  value" lines, colored by [colorize] in [setStable]. */
     private fun body() = TextView(this).apply {
         textSize = 14f
         typeface = Typeface.MONOSPACE
+        setTextColor(getColor(R.color.diag_value))
+        setLineSpacing(0f, 1.15f)
         setTextIsSelectable(true)
+    }
+
+    /**
+     * Field names (up to the first ':' of a line) in the label color, values in the value
+     * color. Lines without a name (continuations, "=> verdict") stay in the value color.
+     */
+    private fun colorize(value: CharSequence): CharSequence {
+        val text = value.toString()
+        val out = android.text.SpannableString(text)
+        val labelColor = getColor(R.color.diag_label)
+        var start = 0
+        for (line in text.split('\n')) {
+            val colon = line.indexOf(':')
+            if (colon > 0 && !line.trimStart().startsWith("=>")) {
+                out.setSpan(
+                    android.text.style.ForegroundColorSpan(labelColor),
+                    start, start + colon + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+            }
+            start += line.length + 1
+        }
+        return out
     }
 
     private fun button(t: String, onClick: () -> Unit) = Button(this).apply {
@@ -320,8 +355,8 @@ class DiagnosticsActivity : Activity() {
             "Wallpaper decision: ${if (decision.playing) "LIVE" else "FROZEN"} (${decision.source}) [${decision.method}]")
         wallpaperText.setStable(WallpaperStatus.summary())
         benchText.setStable(WallpaperStatus.meshBenchmark)
-        presetsText.setStable("Favorites: ${PresetLibrary.favorites(this).size}   " +
-            "Hidden: ${PresetLibrary.hidden(this).size}")
+        presetsText.setStable("Favorites:      ${PresetLibrary.favorites(this).size}\n" +
+            "Hidden:         ${PresetLibrary.hidden(this).size}")
     }
 
     private fun visualizerSummary(): String {
@@ -353,7 +388,7 @@ class DiagnosticsActivity : Activity() {
      */
     private fun TextView.setStable(value: CharSequence) {
         if (text.toString() == value.toString()) return
-        text = value
+        text = colorize(value)
         if (height > minimumHeight) minimumHeight = height
     }
 

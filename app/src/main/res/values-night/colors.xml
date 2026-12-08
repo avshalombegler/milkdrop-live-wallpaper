@@ -5,4 +5,8 @@
     <color name="widget_icon">#FFD0BCFF</color>
     <color name="widget_text">#FFE6E0E9</color>
     <color name="widget_text_secondary">#FFCAC4D0</color>
+    <!-- Diagnostics screen: section titles, field names, field values. -->
+    <color name="diag_header">#FF8AB4F8</color>
+    <color name="diag_label">#FF9AA0A6</color>
+    <color name="diag_value">#FFF1F3F4</color>
 </resources>
