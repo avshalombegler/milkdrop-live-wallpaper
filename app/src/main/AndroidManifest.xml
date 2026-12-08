@@ -189,7 +189,8 @@
         <activity
             android:name=".DiagnosticsActivity"
             android:exported="false"
-            android:label="@string/settings_diagnostics" />
+            android:label="@string/settings_diagnostics"
+            android:theme="@style/DiagnosticsTheme" />
 
         <!-- Needed only so MediaSessionManager lets us see which app is playing. -->
         <service
@@ -268,17 +269,5 @@
                 android:resource="@xml/milkdrop_wallpaper" />
         </service>
 
-        <service
-            android:name=".SpectrumWallpaperService"
-            android:exported="true"
-            android:label="@string/wallpaper_name"
-            android:permission="android.permission.BIND_WALLPAPER">
-            <intent-filter>
-                <action android:name="android.service.wallpaper.WallpaperService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.wallpaper"
-                android:resource="@xml/wallpaper" />
-        </service>
     </application>
 </manifest>

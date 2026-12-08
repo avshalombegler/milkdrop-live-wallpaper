@@ -2,10 +2,8 @@ package com.avshalom.milkdropwallpaper
 
 import android.Manifest
 import android.app.Activity
-import android.app.WallpaperManager
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -17,7 +15,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.provider.Settings
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
@@ -30,7 +27,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Advanced diagnostics (opened from Settings > Advanced): Visualizer, media sessions, engine status, report. */
+/** Advanced diagnostics (Settings > Advanced), English only: status, audio, playback, tools, app icon, report. */
 class DiagnosticsActivity : Activity() {
 
     private val handler = Handler(Looper.getMainLooper())
@@ -55,6 +52,7 @@ class DiagnosticsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         monitor = PlaybackMonitor(this)
+        title = "Diagnostics"  // English only, like the rest of this screen
         setContentView(buildUi())
         addLog("App started. ${deviceInfo()}")
     }
@@ -74,67 +72,29 @@ class DiagnosticsActivity : Activity() {
 
     // ---------- UI ----------
 
+    /**
+     * Order: status first (wallpaper, audio, playback), then tools (preset cleanup, mesh,
+     * full-screen fade), then the app icon, and the report last. English only.
+     */
     private fun buildUi(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(24))
         }
 
-        buildIconPicker(root)
-
-        root.addView(header("Motion grid (mesh)"))
-        root.addView(body().apply {
-            text = "Resolution of the grid presets warp the image on. 32x24 is projectM's default " +
-                "(landscape-shaped); the others fit a tall screen. Takes effect immediately."
-        })
-        root.addView(RadioGroup(this).apply {
-            addView(RadioButton(this@DiagnosticsActivity).apply {
-                id = 999
-                text = "Auto per preset (default): 48x96 / 32x64 / 24x48 by per_pixel line count"
-            })
-            MeshSizes.all.forEachIndexed { i, size ->
-                addView(RadioButton(this@DiagnosticsActivity).apply {
-                    id = 1000 + i
-                    text = "${size.label}  (${size.points} points)" + if (i == 0) "  projectM default" else ""
-                })
-            }
-            check(Prefs.meshIndex(this@DiagnosticsActivity).let { if (it in MeshSizes.all.indices) 1000 + it else 999 })
-            setOnCheckedChangeListener { _, id ->
-                Prefs.setMeshIndex(this@DiagnosticsActivity, if (id == 999) MeshSizes.AUTO else id - 1000)
-                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
-            }
-        })
-        root.addView(button("Measure grid cost") {
-            if (WallpaperCommands.send(WallpaperCommands.Cmd.BENCHMARK_MESH)) {
-                addLog("Mesh benchmark armed: play music, go to the home screen for ~3.5 min, then come back.")
-            } else {
-                addLog("Mesh benchmark: the MilkDrop wallpaper is not running.")
-            }
-        })
-        benchText = body().apply { typeface = android.graphics.Typeface.MONOSPACE; textSize = 11f }
-        root.addView(benchText)
-
-        root.addView(header("Full-screen view"))
-        root.addView(Switch(this).apply {
-            text = "Fade into full screen (experimental)"
-            isChecked = Prefs.smoothFullScreenEntry(this@DiagnosticsActivity)
-            setOnCheckedChangeListener { _, on -> Prefs.setSmoothFullScreenEntry(this@DiagnosticsActivity, on) }
-        })
-        root.addView(body().apply {
-            text = "Off: a direct cut. On: fades in the preview image, then cross-fades to the live wallpaper."
-        })
+        // ---- status ----
+        root.addView(header("Wallpaper status"))
+        wallpaperText = body()
+        root.addView(wallpaperText)
+        presetsText = body()
+        root.addView(presetsText)
 
         root.addView(header("Permissions"))
         permText = body()
         root.addView(permText)
-        root.addView(button("Grant microphone (needed by Visualizer)") {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC)
-        })
-        root.addView(button("Open notification access (to see which app plays)") {
-            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        })
+        root.addView(note("Grant them in the app: Settings > Wallpaper & permissions."))
 
-        root.addView(header("Visualizer on output mix (session 0)"))
+        root.addView(header("Audio input (Visualizer, session 0)"))
         visText = body()
         root.addView(visText)
         spectrum = SpectrumView(this, probe)
@@ -145,26 +105,9 @@ class DiagnosticsActivity : Activity() {
         playbackText = body()
         root.addView(playbackText)
 
-        root.addView(header("MilkDrop wallpaper"))
-        root.addView(button("Set MilkDrop live wallpaper") { openWallpaperPicker(MilkdropWallpaperService::class.java) })
-        wallpaperText = body()
-        root.addView(wallpaperText)
-        root.addView(button("Next preset") {
-            if (!WallpaperCommands.send(WallpaperCommands.Cmd.NEXT_PRESET)) addLog("Next preset: wallpaper not running")
-        })
-        presetsText = body()
-        root.addView(presetsText)
-        root.addView(button("Restore hidden presets") {
-            PresetLibrary.clearHidden(this@DiagnosticsActivity)
-            WallpaperCommands.send(WallpaperCommands.Cmd.RELOAD_PRESETS)
-            addLog("Hidden presets restored")
-        })
-        root.addView(body().apply {
-            text = "Home-screen widgets: long-press the home screen > Widgets > MilkDrop Wallpaper."
-        })
-
+        // ---- tools ----
         root.addView(header("Preset cleanup"))
-        val reviewText = body()
+        val reviewText = note("")
         fun updateReviewText() {
             val n = PresetLibrary.hiddenInstalled(this@DiagnosticsActivity).size
             reviewText.text = "$n hidden presets in this build. While review is on, the wallpaper plays " +
@@ -192,14 +135,50 @@ class DiagnosticsActivity : Activity() {
             addLog("Hidden list copied to clipboard")
         })
 
-        root.addView(header("Test bars wallpaper (stage 1)"))
-        root.addView(Switch(this).apply {
-            text = "Show debug text on the test wallpaper"
-            isChecked = Prefs.debugOverlay(this@DiagnosticsActivity)
-            setOnCheckedChangeListener { _, on -> Prefs.setDebugOverlay(this@DiagnosticsActivity, on) }
+        root.addView(header("Motion grid (mesh)"))
+        root.addView(note(
+            "Resolution of the grid presets warp the image on. 32x24 is projectM's default " +
+                "(landscape-shaped); the others fit a tall screen. Takes effect immediately."
+        ))
+        root.addView(RadioGroup(this).apply {
+            addView(RadioButton(this@DiagnosticsActivity).apply {
+                id = 999
+                text = "Auto per preset (default): 48x96 / 32x64 / 24x48 by per_pixel line count"
+            })
+            MeshSizes.all.forEachIndexed { i, size ->
+                addView(RadioButton(this@DiagnosticsActivity).apply {
+                    id = 1000 + i
+                    text = "${size.label}  (${size.points} points)" + if (i == 0) "  projectM default" else ""
+                })
+            }
+            check(Prefs.meshIndex(this@DiagnosticsActivity).let { if (it in MeshSizes.all.indices) 1000 + it else 999 })
+            setOnCheckedChangeListener { _, id ->
+                Prefs.setMeshIndex(this@DiagnosticsActivity, if (id == 999) MeshSizes.AUTO else id - 1000)
+                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
+            }
         })
-        root.addView(button("Set test bars wallpaper") { openWallpaperPicker(SpectrumWallpaperService::class.java) })
+        root.addView(button("Measure grid cost") {
+            if (WallpaperCommands.send(WallpaperCommands.Cmd.BENCHMARK_MESH)) {
+                addLog("Mesh benchmark armed: play music, go to the home screen for ~3.5 min, then come back.")
+            } else {
+                addLog("Mesh benchmark: the MilkDrop wallpaper is not running.")
+            }
+        })
+        benchText = body().apply { textSize = 11f }
+        root.addView(benchText)
 
+        root.addView(header("Full-screen view"))
+        root.addView(Switch(this).apply {
+            text = "Fade into full screen (experimental)"
+            isChecked = Prefs.smoothFullScreenEntry(this@DiagnosticsActivity)
+            setOnCheckedChangeListener { _, on -> Prefs.setSmoothFullScreenEntry(this@DiagnosticsActivity, on) }
+        })
+        root.addView(note("Off: a direct cut. On: fades in the preview image, then cross-fades to the live wallpaper."))
+
+        // ---- personalization ----
+        buildIconPicker(root)
+
+        // ---- report ----
         root.addView(header("Report"))
         root.addView(button("Share diagnostic report") { shareReport() })
         root.addView(button("Copy report to clipboard") { copyReport() })
@@ -209,17 +188,21 @@ class DiagnosticsActivity : Activity() {
 
     // ---------- app icon ----------
 
+    /** Icon names come from the English resources, whatever the system language. */
+    private val english by lazy {
+        val config = android.content.res.Configuration(resources.configuration)
+        config.setLocale(Locale.ENGLISH)
+        createConfigurationContext(config).resources
+    }
+
     private fun buildIconPicker(root: LinearLayout) {
-        root.addView(header(getString(R.string.icon_title)))
-        root.addView(TextView(this).apply {
-            text = getString(R.string.icon_note)
-            textSize = 13f
-        })
+        root.addView(header("App icon"))
+        root.addView(note(english.getString(R.string.icon_note)))
         val rows = mutableListOf<Pair<AppIcons.Option, android.widget.RadioButton>>()
         val current = AppIcons.current(this)
         for (o in AppIcons.options) {
             val radio = android.widget.RadioButton(this).apply {
-                text = getString(o.label)
+                text = english.getString(o.label)
                 textSize = 16f
                 isChecked = o == current
                 isClickable = false
@@ -241,12 +224,18 @@ class DiagnosticsActivity : Activity() {
                     AppIcons.select(this@DiagnosticsActivity, o)
                     rows.forEach { (opt, rb) -> rb.isChecked = opt == o }
                     addLog("App icon -> ${o.alias}")
-                    android.widget.Toast.makeText(this@DiagnosticsActivity, R.string.icon_changed, android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(this@DiagnosticsActivity, "Icon changed", android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
             rows.add(o to radio)
             root.addView(row)
         }
+    }
+
+    /** Explanatory text: regular font (status values use [body], monospace). */
+    private fun note(t: String) = TextView(this).apply {
+        text = t
+        textSize = 13f
     }
 
     private fun header(t: String) = TextView(this).apply {
@@ -290,13 +279,6 @@ class DiagnosticsActivity : Activity() {
         spectrum.running = ok
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_MIC) {
-            addLog("Microphone permission: ${if (hasMic()) "granted" else "denied"}")
-            if (hasMic()) startProbe()
-        }
-    }
 
     private val refresher = object : Runnable {
         override fun run() {
@@ -361,21 +343,6 @@ class DiagnosticsActivity : Activity() {
     }
 
 
-    private fun openWallpaperPicker(service: Class<*>) {
-        val component = ComponentName(this, service)
-        val direct = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
-            .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, component)
-        try {
-            startActivity(direct)
-        } catch (e: Exception) {
-            addLog("Direct wallpaper intent failed (${e.javaClass.simpleName}), opening chooser")
-            try {
-                startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER))
-            } catch (e2: Exception) {
-                addLog("Live wallpaper chooser not available: ${e2.message}")
-            }
-        }
-    }
 
     // ---------- report ----------
 
@@ -462,9 +429,6 @@ class DiagnosticsActivity : Activity() {
 
     private fun yesNo(b: Boolean) = if (b) "YES" else "NO"
 
-    companion object {
-        private const val REQ_MIC = 1
-    }
 }
 
 /** Live preview of the spectrum inside the diagnostic screen. */

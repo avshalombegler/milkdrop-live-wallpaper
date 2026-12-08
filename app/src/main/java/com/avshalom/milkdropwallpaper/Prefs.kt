@@ -7,7 +7,6 @@ object Prefs {
     private const val FILE = "settings"
     private const val KEY_BLOCKED = "blocked_packages"
     private const val KEY_SEEN = "seen_packages"
-    private const val KEY_OVERLAY = "debug_overlay"
 
     private fun sp(ctx: Context) = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -149,9 +148,4 @@ object Prefs {
     fun smoothFullScreenEntry(ctx: Context): Boolean = sp(ctx).getBoolean("smooth_fullscreen_entry", false)
     fun setSmoothFullScreenEntry(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("smooth_fullscreen_entry", v).apply()
 
-    fun debugOverlay(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_OVERLAY, true)
-
-    fun setDebugOverlay(ctx: Context, on: Boolean) {
-        sp(ctx).edit().putBoolean(KEY_OVERLAY, on).apply()
-    }
 }

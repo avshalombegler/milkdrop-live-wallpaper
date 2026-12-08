@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MilkDrop Wallpaper</string>
-    <string name="wallpaper_name">Audio Probe Wallpaper (test bars)</string>
-    <string name="wallpaper_description">Test wallpaper: spectrum bars from the system output mix, frozen when nothing is playing.</string>
     <string name="milkdrop_wallpaper_name">MilkDrop Live Wallpaper</string>
     <string name="milkdrop_wallpaper_description">MilkDrop presets (projectM) that react to music from the apps you allow, and freeze when playback stops.</string>
     <string name="widget_next_label">Next preset</string>
@@ -68,9 +66,7 @@
     <string name="settings_drop">Change preset on a drop</string>
     <string name="settings_drop_sub">Switch right away when the music hits a strong, sudden beat</string>
     <string name="presets_duration_max">Maximum preset duration</string>
-    <string name="icon_title">App icon</string>
     <string name="icon_note">The home screen may take a few seconds to show the new icon; you may need to place it on the home screen again.</string>
-    <string name="icon_changed">Icon changed</string>
     <string name="icon_vortex">Vortex</string>
     <string name="icon_kaleidoscope">Kaleidoscope</string>
     <string name="icon_tunnel">Tunnel</string>

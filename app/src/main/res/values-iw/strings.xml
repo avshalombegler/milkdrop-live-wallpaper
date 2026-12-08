@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">טפט MilkDrop</string>
-    <string name="wallpaper_name">טפט בדיקת אודיו (עמודות)</string>
-    <string name="wallpaper_description">טפט בדיקה: עמודות ספקטרום מהאודיו של המערכת, קופא כשאין ניגון.</string>
     <string name="milkdrop_wallpaper_name">טפט חי MilkDrop</string>
     <string name="milkdrop_wallpaper_description">פריסטים של MilkDrop ‏(projectM) שמגיבים למוזיקה מהאפליקציות שבחרת, וקופאים כשהניגון נעצר.</string>
     <string name="widget_next_label">פריסט הבא</string>
@@ -68,9 +66,7 @@
     <string name="settings_drop">החלף פריסט בדרופ</string>
     <string name="settings_drop_sub">מעבר מיידי כשיש במוזיקה מכה חזקה ופתאומית</string>
     <string name="presets_duration_max">משך פריסט מקסימלי</string>
-    <string name="icon_title">אייקון האפליקציה</string>
     <string name="icon_note">ייתכן שיעברו כמה שניות עד שמסך הבית יציג את האייקון החדש, ושיהיה צריך להניח אותו שוב במסך הבית.</string>
-    <string name="icon_changed">האייקון הוחלף</string>
     <string name="icon_vortex">מערבולת</string>
     <string name="icon_kaleidoscope">קליידוסקופ</string>
     <string name="icon_tunnel">מנהרה</string>
