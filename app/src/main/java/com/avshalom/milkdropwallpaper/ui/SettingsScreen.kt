@@ -45,7 +45,6 @@ fun SettingsScreen() {
     fun applyNow() = WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
     var fps by remember { mutableIntStateOf(Prefs.fps(ctx)) }
     var renderScale by remember { mutableIntStateOf(Prefs.renderScale(ctx)) }
-    var skipDark by remember { mutableStateOf(Prefs.autoSkipDark(ctx)) }
     var lock by remember { mutableStateOf(Prefs.animateOnLockScreen(ctx)) }
     var saver by remember { mutableStateOf(Prefs.pauseInBatterySaver(ctx)) }
     var hot by remember { mutableStateOf(Prefs.pauseWhenHot(ctx)) }
@@ -75,11 +74,6 @@ fun SettingsScreen() {
             SwitchRow(stringResource(R.string.settings_drop), stringResource(R.string.settings_drop_sub), onDrop) {
                 onDrop = it
                 Prefs.setSwitchOnDrop(ctx, it)
-                WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
-            }
-            SwitchRow(stringResource(R.string.settings_skip_dark), stringResource(R.string.settings_skip_dark_sub), skipDark) {
-                skipDark = it
-                Prefs.setAutoSkipDark(ctx, it)
                 WallpaperCommands.send(WallpaperCommands.Cmd.APPLY_SETTINGS)
             }
         }

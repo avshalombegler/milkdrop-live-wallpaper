@@ -86,8 +86,6 @@ object Prefs {
     /** Fixed at projectM's default; the setting was removed (no visible benefit). */
     fun beatSensitivity(@Suppress("UNUSED_PARAMETER") ctx: Context): Float = 1.0f
 
-    fun autoSkipDark(ctx: Context): Boolean = sp(ctx).getBoolean("auto_skip_dark", true)
-    fun setAutoSkipDark(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("auto_skip_dark", v).apply()
 
     // --- battery & behavior
     fun animateOnLockScreen(ctx: Context): Boolean = sp(ctx).getBoolean("animate_lock_screen", true)

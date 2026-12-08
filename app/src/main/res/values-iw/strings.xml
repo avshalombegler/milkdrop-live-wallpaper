@@ -48,8 +48,6 @@
     <string name="apps_need_access_body">בלעדיה הטפט לא יכול לדעת איזו אפליקציה מנגנת.</string>
     <string name="settings_fps">קצב פריימים</string>
     <string name="settings_fps_note">קצב גבוה יותר נראה חלק יותר, אבל צורך יותר סוללה ויותר מהמעבד הגרפי.</string>
-    <string name="settings_skip_dark">דלג על פריסטים שנשארים שחורים</string>
-    <string name="settings_skip_dark_sub">אחרי כ-6 שניות של מסך שחור</string>
     <string name="settings_battery">ביצועים וסוללה</string>
     <string name="settings_lock">אנימציה במסך הנעילה</string>
     <string name="settings_saver">הקפא במצב חיסכון בסוללה</string>

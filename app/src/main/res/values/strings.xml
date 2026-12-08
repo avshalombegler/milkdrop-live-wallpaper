@@ -48,8 +48,6 @@
     <string name="apps_need_access_body">Without it the wallpaper cannot tell which app is playing.</string>
     <string name="settings_fps">Frame rate</string>
     <string name="settings_fps_note">A higher rate looks smoother but uses more battery and graphics power.</string>
-    <string name="settings_skip_dark">Skip presets that stay black</string>
-    <string name="settings_skip_dark_sub">After about 6 seconds of black</string>
     <string name="settings_battery">Performance &amp; battery</string>
     <string name="settings_lock">Animate on the lock screen</string>
     <string name="settings_saver">Freeze in battery saver</string>

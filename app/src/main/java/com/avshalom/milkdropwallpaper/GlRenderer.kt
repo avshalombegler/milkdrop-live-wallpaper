@@ -85,6 +85,15 @@ class GlRenderer(
     private var presetStartedAt = 0L
     private var lastDarkCheck = 0L
     private val pixel = java.nio.ByteBuffer.allocateDirect(4)
+
+    // Idle ("keep moving" without music): a preset that stands still or goes black is replaced.
+    private var idleSince = 0L
+    private var idleSkipAttempts = 0
+    private var idleUserPicked = false     // chosen by hand while idle: never auto-replaced
+    private var lastStillCheck = 0L
+    private var stillChecks = 0
+    private val stillSample = IntArray(STILL_POINTS_X * STILL_POINTS_Y * 3)
+    private var stillSampleValid = false
     private val overlay = Overlay()
     private val pulseBuf = ByteArray(512)
 
@@ -133,6 +142,10 @@ class GlRenderer(
         if (newIdle != idle) {
             idle = newIdle
             darkChecks = 0
+            resetStillness()
+            idleSince = SystemClock.elapsedRealtime()
+            idleSkipAttempts = 0
+            idleUserPicked = false
             applyLock()
             if (l == live) WallpaperStatus.state = if (idle) "LIVE (idle)" else "LIVE"
         }
@@ -152,12 +165,14 @@ class GlRenderer(
     /** [cut]: always switch instantly (swipe in full screen); otherwise blend while live. */
     fun nextPreset(cut: Boolean = false) = gl.post {
         if (pm == 0L) return@post
+        if (idle) idleUserPicked = true
         ProjectMNative.nextPreset(pm, cut || !live)
         afterPresetSwitch()
     }
 
     fun previousPreset(cut: Boolean = false) = gl.post {
         if (pm == 0L) return@post
+        if (idle) idleUserPicked = true
         ProjectMNative.previousPreset(pm, cut || !live)
         afterPresetSwitch()
     }
@@ -194,7 +209,8 @@ class GlRenderer(
     private fun applySettingsNow() {
         targetFps = Prefs.fps(ctx)
         renderScale = Prefs.renderScale(ctx).coerceIn(25, 100) / 100f
-        autoSkipDark = Prefs.autoSkipDark(ctx)
+        // Always on: no longer a user setting (an old "off" value is ignored).
+        autoSkipDark = true
         locked = Prefs.presetLocked(ctx)
         overlay.touchEnabled = Prefs.touchEffects(ctx)
         overlay.touchStrength = Prefs.touchStrength(ctx)
@@ -411,6 +427,7 @@ class GlRenderer(
             lastPublishedPreset = p
             presetStartedAt = SystemClock.elapsedRealtime()
             darkChecks = 0
+            resetStillness()
             main.post { onPresetChanged(p) }
         }
     }
@@ -473,8 +490,9 @@ class GlRenderer(
             val now = SystemClock.elapsedRealtime()
             val cpuStart = if (bench != null) Debug.threadCpuTimeNanos() else 0L
             renderProjectM(copyToFreeze = false)
-            // In silence many presets fade out; that is not a reason to switch.
+            // In silence many presets fade out; the idle check below handles that instead.
             if (autoSkipDark && !idle) checkDark(now)
+            if (idle) checkStill(now)
             overlay.draw(width, height, withRipples = true)
             swap()
             WallpaperStatus.liveFrames++
@@ -518,6 +536,60 @@ class GlRenderer(
             Log.i(TAG, "Skipping dark preset: " + WallpaperStatus.currentPreset)
             WallpaperStatus.darkSkips++
             ProjectMNative.nextPreset(pm, false)
+            publishPreset()
+        }
+    }
+
+    private fun resetStillness() {
+        stillChecks = 0
+        stillSampleValid = false
+    }
+
+    /**
+     * Idle only. Once a second, samples a grid of pixels and compares it with the previous
+     * sample. After the image has settled (3 s after music stopped, 4 s after a preset change),
+     * 5 consecutive (almost) unchanged or black samples mean the preset does not move without
+     * music: switch to the next one with a normal blend. At most 3 tries per silence, never
+     * when the preset is locked or was picked by hand during this silence.
+     */
+    private fun checkStill(now: Long) {
+        if (locked || idleUserPicked || idleSkipAttempts >= IDLE_MAX_SKIPS) return
+        if (now - lastStillCheck < 1000) return
+        lastStillCheck = now
+        if (now - idleSince < 3000 || now - presetStartedAt < 4000) {
+            stillSampleValid = false
+            return
+        }
+        GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, 0)
+        var diff = 0L
+        var maxLuma = 0
+        var i = 0
+        for (gy in 0 until STILL_POINTS_Y) for (gx in 0 until STILL_POINTS_X) {
+            pixel.clear()
+            GLES30.glReadPixels(
+                (width * (gx + 0.5f) / STILL_POINTS_X).toInt(), (height * (gy + 0.5f) / STILL_POINTS_Y).toInt(),
+                1, 1, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixel,
+            )
+            for (c in 0 until 3) {
+                val v = pixel.get(c).toInt() and 0xFF
+                maxLuma = maxOf(maxLuma, v)
+                diff += Math.abs(v - stillSample[i])
+                stillSample[i++] = v
+            }
+        }
+        val hadPrevious = stillSampleValid
+        stillSampleValid = true
+        if (!hadPrevious) return
+        val meanDiff = diff.toFloat() / stillSample.size
+        val dark = maxLuma < DARK_THRESHOLD
+        stillChecks = if (dark || meanDiff < STILL_MEAN_DIFF) stillChecks + 1 else 0
+        if (stillChecks >= STILL_CHECKS_TO_SKIP) {
+            idleSkipAttempts++
+            WallpaperStatus.idleSkips++
+            Log.i(TAG, "Idle: replacing still preset (diff %.2f, dark %b, try %d): %s"
+                .format(meanDiff, dark, idleSkipAttempts, WallpaperStatus.currentPreset))
+            ProjectMNative.nextPreset(pm, false)
+            resetStillness()
             publishPreset()
         }
     }
@@ -877,6 +949,11 @@ class GlRenderer(
         private const val TAG = "GlRenderer"
         private const val DARK_THRESHOLD = 10        // max channel value 0..255
         private const val DARK_CHECKS_TO_SKIP = 6     // seconds
+        private const val STILL_POINTS_X = 4
+        private const val STILL_POINTS_Y = 8
+        private const val STILL_MEAN_DIFF = 1.5f      // mean change per channel 0..255, per second
+        private const val STILL_CHECKS_TO_SKIP = 5    // seconds
+        private const val IDLE_MAX_SKIPS = 3
         private const val SOFT_CUT_SECONDS = 3.0
         private const val WARMUP_FRAMES = 30
         private const val HARD_CUT_SENSITIVITY = 2.0f // projectM default

@@ -33,6 +33,8 @@ object WallpaperStatus {
     @Volatile var playing = false
     @Volatile var playingPackage: String? = null
     @Volatile var darkSkips = 0
+    /** Presets replaced because they stood still without music ("keep moving"). */
+    @Volatile var idleSkips = 0
     @Volatile var meshLabel = "-"
     /** Mesh benchmark progress/results (Diagnostics). */
     @Volatile var meshBenchmark = ""
@@ -59,6 +61,7 @@ object WallpaperStatus {
             "Playing source: $source\n" +
             "Paused by:      ${pauseReason ?: "-"}\n" +
             "Dark skips:     $darkSkips\n" +
+            "Idle skips:     $idleSkips\n" +
             "Mesh:           $meshLabel\n" +
             "Last error:     ${lastError ?: "-"}"
 }
